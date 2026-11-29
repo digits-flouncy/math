@@ -86,6 +86,48 @@
   .step-help { font-size: 1.1rem; color: var(--retry); }
   .step-help:empty { display: none; }
 
+  /* 표 완성하기: 가로 표 [항목 | 4칸 | 합계], 모르는 칸은 숫자 칸 */
+  .tb { width: 100%; background: #fff; border: 3px solid var(--line); border-radius: 18px; padding: 12px 12px 10px; }
+  .tb-grid { display: grid; grid-template-columns: max-content repeat(5, minmax(0, 1fr)); border: 2px solid #b9d4be; border-radius: 12px; overflow: hidden; }
+  .tb-c { display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; padding: 8px 10px; font-size: 1.6rem; font-weight: 800; transition: background .2s; }
+  .tb-h { background: #e6f2e8; min-height: 66px; }
+  .tb-v { min-height: 92px; border-top: 2px solid #b9d4be; font-size: 1.9rem; }
+  .tb-c + .tb-c { border-left: 2px solid #b9d4be; }
+  .tb-c.tb-sum { background: #fff3e0; }
+  .tb-h.tb-sum { background: #ffe5bf; }
+  .tb-c.is-now { background: #fff6d6; box-shadow: inset 0 0 0 3px #e0b34a; }
+  .tb-c.is-ask { background: #fffbe8; }
+  .tb .th-slot { width: 84px; height: 66px; font-size: 1.9rem; }
+  .tb .th-slot:not(.is-open):empty::after { content: '?'; color: #c9a54a; }
+  /* 띠 그림: 모르는 두 칸이 같은지, 한쪽이 몇 명 더 많은지 */
+  .tape { margin-top: 18px; display: grid; grid-template-columns: max-content max-content max-content; align-items: center; justify-content: center; column-gap: 12px; row-gap: 10px; }
+  .tape-name { font-size: 1.45rem; font-weight: 800; text-align: right; }
+  .tape-bar { display: flex; height: 50px; }
+  .tape-part { height: 100%; border: 3px solid #7fb88a; background: #eef6ef; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; color: #3a7d5c; }
+  .tape-part.tape-base { width: 300px; }
+  .tape-part.tape-extra { width: 92px; margin-left: 4px; border-color: #e0a820; background: #fff1c2; color: #a56d00; }
+  .tape-brace { grid-column: 3; grid-row: 1 / 3; display: flex; align-items: center; gap: 8px; font-size: 1.35rem; font-weight: 800; color: var(--ink-soft); }
+  .tape-brace b { font-size: 3.6rem; font-weight: 300; line-height: 1; color: #9cc8a8; }
+  .intro-ex .tb-c { font-size: 1.3rem; padding: 6px 8px; }
+  .intro-ex .tb-v { min-height: 70px; font-size: 1.5rem; }
+  .intro-ex .tape { column-gap: 8px; }
+  .intro-ex .tape-name { font-size: 1.2rem; }
+  .intro-ex .tape-bar { height: 42px; }
+  .intro-ex .tape-part.tape-base { width: 170px; }
+  .intro-ex .tape-part.tape-extra { width: 64px; font-size: 1.15rem; }
+  .intro-ex .tape-brace { font-size: 1.1rem; max-width: 110px; }
+  .th-narrow .tb-c { font-size: 1rem; padding: 4px 3px; }
+  .th-narrow .tb-v { min-height: 64px; font-size: 1.15rem; }
+  .th-narrow .tb-h { min-height: 48px; }
+  .th-narrow .tb .th-slot { width: 46px; height: 46px; font-size: 1.25rem; }
+  .th-narrow .tape { column-gap: 6px; }
+  .th-narrow .tape-bar { height: 42px; }
+  .th-narrow .tape-part.tape-base { width: 110px; }
+  .th-narrow .tape-part.tape-extra { width: 50px; font-size: 1.05rem; }
+  .th-narrow .tape-brace { max-width: 84px; gap: 4px; }
+  .th-narrow .tape-name, .th-narrow .tape-brace { font-size: 1.05rem; }
+  .th-narrow .tape-brace b { font-size: 2.6rem; }
+
   /* 고르는 문제: 숫자 패드 자리에 이름 버튼, 확인은 같은 자리 */
   .th-oneline .th-answer-col .choice-pad { grid-template-columns: repeat(2, 160px); }
   .th-oneline .th-answer-col .choice-pad .th-key { font-size: 1.4rem; height: 78px; }
@@ -119,8 +161,8 @@
   const T = Tamheom;
   const { randInt, pick, h, josaW } = T;
 
-  // 주소 끝 ?t=read(알아보기) | make(나타내기) | use(해석하기)
-  const MODE = ({ read: 'read', make: 'make', use: 'use' })[new URLSearchParams(location.search).get('t')] || 'read';
+  // 주소 끝 ?t=read(알아보기) | make(나타내기) | use(해석하기) | table(표 완성하기)
+  const MODE = ({ read: 'read', make: 'make', use: 'use', table: 'table' })[new URLSearchParams(location.search).get('t')] || 'read';
 
   /* ---------- 자료 ---------- */
   const THEMES = [
@@ -234,8 +276,9 @@
     const fin = h('div', 'fs-frac fs-many' + (spec.fin.pre ? ' fs-below' : ''));
     fin.style.gridRow = `2 / ${2 + gridN}`;
     let finSlot = null;
-    if (spec.fin.kind === 'draw') {
-      fin.appendChild(h('div', 'fs-draw', '✏️ 그래프에<br>그리기'));
+    const onLeft = spec.fin.kind === 'draw' || spec.fin.kind === 'table';   // 최종 답을 왼쪽(그래프·표)에 씀
+    if (onLeft) {
+      fin.appendChild(h('div', 'fs-draw', spec.fin.label || '✏️ 그래프에<br>그리기'));
     } else {
       finSlot = T.slot({ small: true, max: spec.fin.max || 2, label: '답' });
       // 최종 칸: [앞말] 위, [칸 + 단위] 가운데, [뒷말] 아래 (좁은 자리에 세로로)
@@ -249,7 +292,7 @@
       fin.appendChild(col);
     }
     box.appendChild(fin);
-    steps.push({ fin: true, slots: finSlot ? [finSlot] : [], box: fin, wrongs: 0, help: spec.fin.help, row: spec.fin.row,
+    steps.push({ fin: true, slots: finSlot ? [finSlot] : (spec.fin.slots || []), box: fin, wrongs: 0, help: spec.fin.help, row: spec.fin.row,
       ok: () => finSlot.number === spec.fin.ans, why: () => (spec.fin.why ? spec.fin.why(finSlot.number) : '') });
     const help = h('div', 'step-help fs-help');
     help.style.gridRow = String(2 + gridN);
@@ -264,6 +307,8 @@
       if (spec.fin.pre) direct.appendChild(h('span', 'unit', spec.fin.pre));
       direct.appendChild(dSlot.el);
       direct.appendChild(h('span', 'unit', spec.fin.unit + (spec.fin.post ? ' ' + spec.fin.post : '')));
+    } else if (spec.fin.kind === 'table') {
+      direct.appendChild(h('div', 'fs-draw', spec.fin.directText || '✏️ 표의 빈칸에 바로 써 보자'));
     }
     right.appendChild(direct);
 
@@ -282,10 +327,23 @@
     }
     function enterDirect() {
       mode = 'direct'; box.hidden = true; direct.hidden = false;
-      pad.setSlots([dSlot]);
-      if (spec.focus) spec.focus(null);
+      pad.setSlots(dSlot ? [dSlot] : spec.fin.slots);
+      if (spec.focus) spec.focus(dSlot ? null : spec.fin.row);
     }
-    if (spec.direct && dSlot) enterDirect(); else enterSteps();
+    if (spec.direct && (dSlot || spec.fin.kind === 'table')) enterDirect(); else enterSteps();
+
+    // 표에 쓰는 최종 답: 빈칸 → 안내, 맞은 칸은 잠그고 틀린 칸만 비움
+    function checkTable() {
+      const ss = spec.fin.slots;
+      if (ss.some(s => s.value === '' && !s.el.disabled)) { ctx.say('표의 빈칸에 숫자를 써 보자', 'info'); return null; }
+      const res = spec.fin.check();
+      if (res.ok) { ss.forEach(s => { s.mark('right'); s.lock(); }); return res; }
+      ss.forEach((s, i) => {
+        if (s.el.disabled) return;
+        if (res.bad && !res.bad.includes(i)) { s.mark('right'); s.lock(); } else s.mark('wrong');
+      });
+      return res;
+    }
 
     function done(msg) {
       steps.forEach(x => { x.box.classList.add('is-done'); x.box.classList.remove('is-now'); });
@@ -294,6 +352,14 @@
       ctx.correct(msg);
     }
     function check() {
+      if (mode === 'direct' && !dSlot) {
+        const res = checkTable();
+        if (!res) return;
+        if (res.ok) { done(spec.rightMsg); return; }
+        ctx.wrong((res.why ? res.why + '. ' : '괜찮아, ') + '단계를 따라 같이 해 보자');
+        enterSteps();
+        return;
+      }
       if (mode === 'direct') {
         if (dSlot.value === '') { ctx.say('빈칸에 숫자를 써 보자', 'info'); return; }
         if (dSlot.number === spec.fin.ans) { dSlot.mark('right'); dSlot.lock(); done(spec.rightMsg); return; }
@@ -304,6 +370,16 @@
         return;
       }
       const st = steps[cur];
+      if (st.fin && spec.fin.kind === 'table') {
+        const res = checkTable();
+        if (!res) return;
+        if (res.ok) { done(spec.rightMsg); return; }
+        st.wrongs += 1;
+        ctx.wrong(res.why || undefined);
+        if (st.wrongs >= 2) help.innerHTML = '도움: ' + st.help;
+        pad.setSlots(st.slots);
+        return;
+      }
       if (st.fin && spec.fin.kind === 'draw') {
         const res = spec.fin.check();
         if (res.ok) { done(spec.rightMsg); return; }
@@ -318,7 +394,8 @@
         help.textContent = '';
         if (st.fin) { done(spec.rightMsg); return; }
         cur += 1;
-        ctx.say(steps[cur].fin && spec.fin.kind === 'draw' ? '좋아! 이제 그래프에 그려 보자' : '좋아! 다음 단계로 가 보자', 'info');
+        ctx.say(steps[cur].fin && spec.fin.kind === 'draw' ? '좋아! 이제 그래프에 그려 보자'
+              : steps[cur].fin && spec.fin.kind === 'table' ? '좋아! 이제 표의 빈칸에 써 보자' : '좋아! 다음 단계로 가 보자', 'info');
         focusStep();
         return;
       }
@@ -646,9 +723,186 @@
     });
   }
 
+  /* =========================================================
+   * 4) 표 완성하기: 합계와 아는 수로 모르는 두 칸 구하기
+   *    1단계: 두 칸이 같음 (남은 수 ÷ 2)
+   *    2단계: 한쪽이 n명 더 많음 ((남은 수 − n) ÷ 2)
+   *    3단계: 같음·더 많음·더 적음이 섞이고 바로 표에 씀 (틀리면 단계 칸)
+   * ========================================================= */
+  const TABLES = [
+    { title: '좋아하는 채소별 학생 수', head: '채소', cats: ['오이', '감자', '당근', '양배추'] },
+    { title: '좋아하는 과일별 학생 수', head: '과일', cats: ['사과', '포도', '딸기', '귤'] },
+    { title: '좋아하는 동물별 학생 수', head: '동물', cats: ['개구리', '강아지', '고양이', '토끼'] },
+    { title: '좋아하는 운동별 학생 수', head: '운동', cats: ['줄넘기', '축구', '수영', '달리기'] }
+  ];
+  // 수 범위: 교과서 표 수준 (한 칸 10~45, 합계 170 이하, Min 예시 합계 170)
+  function makeTable(level) {
+    const kind = level === 1 ? 'same' : level === 2 ? 'more' : pick(['same', 'more', 'less']);
+    for (let t = 0; t < 300; t++) {
+      const idx = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+      const un = idx.slice(0, 2).sort((a, b) => a - b), kn = idx.slice(2).sort((a, b) => a - b);
+      const d = kind === 'same' ? 0 : (level === 2 ? randInt(2, 9) : randInt(2, 12));
+      const small = randInt(10, level === 1 ? 35 : 38);
+      const vals = [];
+      kn.forEach(i => { vals[i] = randInt(12, 45); });
+      // 더 많은 쪽(big)은 두 모르는 칸 중 하나
+      const big = pick(un), sm = un[0] === big ? un[1] : un[0];
+      vals[sm] = small; vals[big] = small + d;
+      const total = vals.reduce((a, b) => a + b, 0);
+      if (total > 170 || total < 50) continue;
+      if (kn.some(i => vals[i] === vals[un[0]] || vals[i] === vals[un[1]])) continue;
+      if (vals[kn[0]] === vals[kn[1]]) continue;
+      return { m: 'table', lv: level, th: randInt(0, TABLES.length - 1), kind, vals, un, kn, big, sm, d, total };
+    }
+    return { m: 'table', lv: level, th: 0, kind: 'same', vals: [20, 43, 20, 37], un: [0, 2], kn: [1, 3], big: 0, sm: 2, d: 0, total: 120 };
+  }
+
+  // 표 + 띠 그림. slotsFor: 모르는 칸에 넣을 숫자 칸 (주지 않으면 '?')
+  function makeTableView(p, slotsFor) {
+    const tt = TABLES[p.th];
+    const el = h('div', 'tb');
+    el.appendChild(h('div', 'pg-title', tt.title));
+    const grid = h('div', 'tb-grid');
+    const cells = { head: [], val: [] };
+    grid.appendChild(h('div', 'tb-c tb-h', tt.head));
+    tt.cats.forEach(c => cells.head.push(grid.appendChild(h('div', 'tb-c tb-h', c))));
+    grid.appendChild(h('div', 'tb-c tb-h tb-sum', '합계'));
+    grid.appendChild(h('div', 'tb-c tb-v', '학생 수<br>(명)'));
+    p.vals.forEach((v, i) => {
+      const c = h('div', 'tb-c tb-v');
+      if (p.un.includes(i)) {
+        c.classList.add('is-ask');
+        if (slotsFor) c.appendChild(slotsFor[p.un.indexOf(i)].el); else c.textContent = '?';
+      } else c.textContent = v;
+      cells.val.push(grid.appendChild(c));
+    });
+    const sumCell = grid.appendChild(h('div', 'tb-c tb-v tb-sum', String(p.total)));
+    el.appendChild(grid);
+
+    // 띠 그림: 모르는 두 칸 (같으면 같은 길이, 다르면 더 많은 쪽에 n명 조각)
+    const tape = h('div', 'tape');
+    [p.un[0], p.un[1]].forEach((i, r) => {
+      const nm = tape.appendChild(h('div', 'tape-name', tt.cats[i]));
+      nm.style.gridColumn = '1'; nm.style.gridRow = String(r + 1);
+      const bar = h('div', 'tape-bar');
+      bar.style.gridColumn = '2'; bar.style.gridRow = String(r + 1);
+      bar.appendChild(h('div', 'tape-part tape-base', '?'));
+      if (p.kind !== 'same' && i === p.big) bar.appendChild(h('div', 'tape-part tape-extra', `${p.d}명`));
+      tape.appendChild(bar);
+    });
+    const br = h('div', 'tape-brace', `<b>}</b> 둘이 합쳐 ?명`);
+    tape.appendChild(br);
+    el.appendChild(tape);
+
+    return {
+      el,
+      // 지금 볼 칸만 노랗게: 'known' | 'total' | 'ask' | null
+      focus(what) {
+        [...cells.val, sumCell].forEach(c => c.classList.remove('is-now'));
+        if (what === 'known') p.kn.forEach(i => cells.val[i].classList.add('is-now'));
+        else if (what === 'total') sumCell.classList.add('is-now');
+        else if (what === 'ask') p.un.forEach(i => cells.val[i].classList.add('is-now'));
+      }
+    };
+  }
+
+  // 문제 문장 (한 줄): 같아요 / A가 B보다 n명 더 많아요 / A가 B보다 n명 더 적어요
+  function tableSentence(p, hi) {
+    const c = TABLES[p.th].cats;
+    const A = c[p.un[0]], B = c[p.un[1]];
+    if (p.kind === 'same') return `${hi(josaW(A, '과', '와'))} ${hi(B)}의 학생 수가 ${hi('같아요')}`;
+    if (p.kind === 'more') return `${hi(josaW(c[p.big], '이', '가'))} ${c[p.sm]}보다 ${hi(p.d + '명 더 많아요')}`;
+    return `${hi(josaW(c[p.sm], '이', '가'))} ${c[p.big]}보다 ${hi(p.d + '명 더 적어요')}`;
+  }
+
+  function tableQuestion(el, ctx, p) {
+    const tt = TABLES[p.th], c = tt.cats;
+    const hi = s => `<span class="hi">${s}</span>`;
+    const { left, right } = layoutCols(el);
+    left.appendChild(h('div', 'th-question q-line', tableSentence(p, hi)));
+    const askSlots = p.un.map(i => T.slot({ max: 2, label: c[i] + ' 학생 수' }));
+    const view = makeTableView(p, askSlots);
+    left.appendChild(view.el);
+
+    const K1 = c[p.kn[0]], K2 = c[p.kn[1]], k = p.vals[p.kn[0]] + p.vals[p.kn[1]];
+    const rem = p.total - k;                     // 모르는 두 칸을 합친 수
+    const half = (rem - p.d) / 2;                // 작은 쪽 (같으면 두 칸 모두)
+    const U1 = c[p.un[0]], U2 = c[p.un[1]], BIG = c[p.big], SM = c[p.sm];
+    const rows = [
+      { label: `${K1}+${josaW(K2, '은', '는')}`, unit: '명', ans: k, max: 3, row: 'known',
+        help: `${p.vals[p.kn[0]]} + ${p.vals[p.kn[1]]} = ${k}`,
+        why: x => (x === p.vals[p.kn[0]] || x === p.vals[p.kn[1]] ? '아는 두 수를 더해 보자' : '') },
+      { label: `${josaW(U1, '과', '와')} ${josaW(U2, '은', '는')} 모두`, unit: '명', ans: rem, max: 3, row: 'total',
+        help: `합계에서 ①을 빼요: ${p.total} − ${k} = ${rem}`,
+        why: x => (x === p.total + k ? '더하기 말고, 합계에서 빼 보자' : x === p.total ? `합계 ${p.total}에서 ①을 빼 보자` : '') }
+    ];
+    if (p.kind === 'same') {
+      rows.push({ label: '똑같이 둘로 나누면', unit: '명', ans: half, max: 2, row: null,
+        help: `${rem} ÷ 2 = ${half}`,
+        why: x => (x === rem ? '두 칸이 같으니까 둘로 똑같이 나눠 보자' : '') });
+    } else {
+      rows.push({ label: p.kind === 'less' ? `차이 ${p.d}명을 빼면` : `더 많은 ${p.d}명을 빼면`, unit: '명', ans: rem - p.d, max: 2, row: null,
+        help: `${rem} − ${p.d} = ${rem - p.d}`,
+        why: x => (x === rem + p.d ? '더하기 말고 빼 보자' : x === half || x === (rem / 2) ? `먼저 ${p.d}명을 빼고 나눠요` : '') });
+      rows.push({ label: `둘로 나누면 ${josaW(SM, '은', '는')}`, unit: '명', ans: half, max: 2, row: null,
+        help: `${rem - p.d} ÷ 2 = ${half}`,
+        why: x => (x === half + p.d ? `그건 ${josaW(BIG, '이야', '야')}. 적은 쪽 ${SM}부터 구해요` : x === rem - p.d ? '둘로 똑같이 나눠 보자' : '') });
+    }
+    const sv = i => askSlots[p.un.indexOf(i)].number;
+    const finHelp = p.kind === 'same'
+      ? `${U1} ${half}명, ${U2} ${half}명`
+      : `${SM} ${half}명, ${josaW(BIG, '은', '는')} ${p.d}명 더 많으니까 ${half} + ${p.d} = ${half + p.d}명`;
+    solver(right, ctx, {
+      head: '합계에서 아는 수를 빼요',
+      rows,
+      direct: p.lv >= 3, allOn: true,
+      focus: what => view.focus(what),
+      rightMsg: '표를 잘 완성했어!',
+      fin: {
+        kind: 'table', label: '✏️ 표의<br>빈칸에 써요', slots: askSlots, row: 'ask', help: finHelp,
+        check() {
+          const b = sv(p.big), s = sv(p.sm);
+          const bad = p.un.filter(i => sv(i) !== p.vals[i]).map(i => p.un.indexOf(i));
+          if (!bad.length) return { ok: true };
+          if (p.kind === 'same') {
+            if (b === rem || s === rem) return { ok: false, bad, why: `${rem}명을 둘로 똑같이 나눠서 써요` };
+            if (b + s !== rem) return { ok: false, bad, why: `두 칸을 더하면 ${p.total} − ${k} = ${rem}명이 돼야 해` };
+            return { ok: false, bad, why: '두 칸은 학생 수가 같아요' };
+          }
+          if (b === p.vals[p.sm] && s === p.vals[p.big]) return { ok: false, bad, why: `더 많은 쪽은 ${josaW(BIG, '이야', '야')}. 바꿔서 써 보자` };
+          if (b === s) return { ok: false, bad, why: `${josaW(BIG, '이', '가')} ${p.d}명 더 많아요` };
+          if (b - s !== p.d) return { ok: false, bad, why: `${josaW(BIG, '이', '가')} ${SM}보다 ${p.d}명 더 많아야 해` };
+          return { ok: false, bad, why: `두 칸을 더하면 ${rem}명이 돼야 해. 합계를 다시 보자` };
+        }
+      }
+    });
+  }
+
   /* ---------- 짧은 설명 ---------- */
   function intro(el, ctx) {
     const level = ctx.level;
+    if (MODE === 'table') {
+      const more = level >= 2;
+      const ex = more
+        ? { th: 0, kind: 'more', vals: [22, 43, 18, 37], un: [0, 2], kn: [1, 3], big: 0, sm: 2, d: 4, total: 120 }
+        : { th: 0, kind: 'same', vals: [20, 43, 20, 37], un: [0, 2], kn: [1, 3], big: 0, sm: 2, d: 0, total: 120 };
+      const box = h('div', 'intro-ex');
+      box.appendChild(makeTableView(ex).el);
+      const text = h('div');
+      text.innerHTML = `<ol class="intro-steps">
+        <li>📋 ${tableSentence(ex, s => `<b>${s}</b>`)}</li>
+        <li>① 아는 수를 더해요: 43 + 37 = <b>80</b></li>
+        <li>② 합계에서 빼요: 120 − 80 = <b>40</b> (오이와 당근 모두)</li>
+        ${more
+          ? `<li>③ 더 많은 4명을 빼요: 40 − 4 = <b>36</b></li>
+             <li>④ 둘로 나누면 당근 <b>18명</b>, 오이는 18 + 4 = <b>22명</b></li>`
+          : `<li>③ 둘로 똑같이 나눠요: 40 ÷ 2 = <b>20</b></li>
+             <li>✏️ 오이 <b>20명</b>, 당근 <b>20명</b>을 표에 써요</li>`}
+      </ol>`;
+      box.appendChild(text);
+      el.appendChild(box);
+      return;
+    }
     const sc = MODE === 'make' ? (level >= 3 ? 's3' : 's1') : MODE === 'use' ? (level >= 3 ? 's2' : 's1') : (level >= 3 ? 's2' : 's1');
     const ex = sc === 's1' ? { th: 0, sc, vals: [34, 21, 15], n: 3 }
              : sc === 's2' ? { th: 0, sc, vals: [340, 210, 150], n: 3 }
@@ -700,6 +954,12 @@
         { name: '비교하고 차이 구하기', desc: '10·1 그림, 줄 3개. 가장 많은/적은 곳, 차이(나눠 풀기).' },
         { name: '모두 구하기까지', desc: '10·1 그림, 줄 4개. 모두 구하기까지 (합계 120 이하), 칸을 따라 풀어요.' },
         { name: '큰 수로', desc: '100·10 그림(100~390). 차이와 모두를 큰 수로.' }
+      ] },
+    table: { title: '표 완성하기', sub: '합계를 보고 표의 빈칸을 채워요', id: 'picture-graph-table',
+      levels: [
+        { name: '두 칸이 같아요', desc: '모르는 두 칸의 수가 같아요. 합계에서 아는 수를 빼고 둘로 나눠요.' },
+        { name: '한쪽이 더 많아요', desc: '한쪽이 몇 명 더 많아요. 더 많은 만큼 빼고 둘로 나눠요.' },
+        { name: '바로 채우기', desc: '같아요·더 많아요·더 적어요가 섞여요. 바로 표에 써요. 틀리면 단계 칸이 나와요.' }
       ] }
   }[MODE];
 
@@ -707,18 +967,19 @@
   T.activity({
     id: META.id,
     title: META.title,
-    emoji: '📊',
+    emoji: MODE === 'table' ? '📋' : '📊',
     oneLineTop: true,
     toast: true,
     subtitle: META.sub,
     levels: META.levels,
     intro,
     question(el, ctx) {
-      const make = { read: makeRead, make: makeMake, use: makeUse }[MODE];
+      const make = { read: makeRead, make: makeMake, use: makeUse, table: makeTable }[MODE];
       const p = ctx.review || make(ctx.level);
       ctx.setData(p);
       if (MODE === 'read') readQuestion(el, ctx, p);
       else if (MODE === 'make') makeQuestion(el, ctx, p);
+      else if (MODE === 'table') tableQuestion(el, ctx, p);
       else useQuestion(el, ctx, p, lvOf(p));
     }
   });
