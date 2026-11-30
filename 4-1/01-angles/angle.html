@@ -521,7 +521,7 @@
     const stepsBox = h('div', 'frac-steps');
     stepsBox.appendChild(h('div', 'fs-head', '?는 몇 도일까요?'));
     const qbox = h('div', 'fs-box');
-    [[tri ? '① 세 각의 합은' : '① 네 각의 합은', s1, steps[0]], [tri ? '② 아는 두 각의 합' : '② 아는 세 각의 합', s2, steps[1]]].forEach(([lab, s, st], i) => {
+    [[tri ? '① 삼각형 세 각의 합은' : '① 사각형 네 각의 합은', s1, steps[0]], [tri ? '② 아는 두 각의 합' : '② 아는 세 각의 합', s2, steps[1]]].forEach(([lab, s, st], i) => {
       const row = h('div', 'fs-row');
       row.appendChild(h('span', 'fs-label', lab));
       row.appendChild(s.el); row.appendChild(h('span', 'fs-unit', '°'));
