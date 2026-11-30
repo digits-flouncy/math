@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>규칙 찾기</title>
+<link rel="stylesheet" href="../../shared/tamheom.css?v=23" />
+<style>
+  .pt-q { font-size: 1.85rem; white-space: nowrap; text-align: center; margin: 6px 0 12px; }
+  .pt-pic { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+  .pt-note { font-size: 1.15rem; color: var(--ink-soft); text-align: center; }
+  .pt-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .pt-svg text { font-family: inherit; font-weight: 800; }
+
+  /* 1) 모양의 배열 */
+  .sh-row { display: flex; gap: 14px; align-items: flex-end; justify-content: center; flex-wrap: nowrap; }
+  .sh-row .pt-svg { max-width: none; }
+  .sh-cell { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sh-name { font-size: 1.15rem; font-weight: 800; }
+  .sh-count { font-size: 1.3rem; font-weight: 900; color: #3a7d2c; background: #eef8e8; border: 2px solid #9fd08a; border-radius: 10px; padding: 0 10px; min-width: 52px; text-align: center; }
+  .sh-q { display: flex; align-items: center; justify-content: center; border: 3px dashed #e0603a; border-radius: 12px; background: #fff6f2; color: #e0603a; font-size: 2.6rem; font-weight: 900; }
+  .sh-diffs { display: flex; gap: 8px; font-size: 1.2rem; font-weight: 900; color: #c35a00; }
+
+  /* 2) 수 배열표 */
+  .nt { border-collapse: separate; border-spacing: 4px; font-variant-numeric: tabular-nums; }
+  .nt td { width: 104px; height: 58px; text-align: center; font-size: 1.6rem; font-weight: 900; background: #eef4fd; border: 2px solid #b8cdee; border-radius: 10px; }
+  .nt td.blank { background: #fff6f2; border: 3px dashed #e0603a; color: #e0603a; }
+  .nt td.hi-r { background: #fde9cc; border-color: #e9a24a; }
+  .nt td.hi-c { background: #dcf1d2; border-color: #6fb35a; }
+  .nt th { font-size: 1.4rem; font-weight: 900; padding: 0 4px; }
+  .nt .arr-r { color: #c35a00; } .nt .arr-c { color: #3a7d2c; }
+
+  /* 3) 등호 (저울) */
+  .eq-big { font-size: 2.6rem; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; }
+  .eq-box { display: inline-flex; width: 64px; height: 58px; border: 3px dashed #e0603a; border-radius: 10px; background: #fff6f2; color: #e0603a; align-items: center; justify-content: center; font-size: 1.8rem; }
+  .eq-blocks { display: flex; gap: 6px; align-items: flex-end; }
+
+  /* 4) 계산식의 배열 */
+  .cs { border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
+  .cs td { font-size: 1.75rem; font-weight: 900; padding: 6px 18px; background: #f3ecfb; white-space: nowrap; }
+  .cs td.nth { font-size: 1.25rem; font-weight: 800; background: #e3d5f5; border-radius: 12px 0 0 12px; color: #6a43a0; }
+  .cs td.ex { border-radius: 0 12px 12px 0; text-align: center; min-width: 330px; }
+  .cs tr.q td.ex { background: #fff6f2; color: #e0603a; border: 3px dashed #e0603a; border-left: none; }
+  .cs tr.q td.nth { background: #fde4d6; color: #c35a00; }
+
+  /* 5) 달력 · 계산기 */
+  .cal { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+  .cal th { font-size: 1.05rem; font-weight: 800; padding: 2px 0; background: #e8f4ff; border-radius: 6px; }
+  .cal th.sun, .cal td.sun { color: #d0453a; } .cal th.sat, .cal td.sat { color: #2f5fb3; }
+  .cal td { width: 54px; height: 44px; text-align: center; font-size: 1.35rem; font-weight: 900; background: #fbfdfb; border: 2px solid var(--line); border-radius: 8px; }
+  .cal td.empty { background: none; border-color: transparent; }
+  .cal td.mark { background: #fde9cc; border: 3px solid #e0603a; color: #a3420f; }
+  .calc-box { background: #e9eef5; border: 3px solid #8aa0bf; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .calc-screen { width: 100%; height: 40px; border-radius: 10px; background: #d9f0d2; border: 2px solid #8fbf7f; }
+  .calc { border-collapse: separate; border-spacing: 8px; }
+  .calc td { width: 70px; height: 62px; text-align: center; font-size: 1.9rem; font-weight: 900; background: #fff; border: 3px solid #b8c6da; border-radius: 50%; }
+  .calc td.mark { background: #fde9cc; border-color: #e0603a; color: #a3420f; }
+
+  /* 풀이: 위 ①② 박스, 아래 최종 답 */
+  .pt-steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .pt-steps .fs-head { margin-bottom: 0; }
+  .pt-box { border: 2px solid var(--line); border-radius: 16px; padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; }
+  .pt-row, .pt-final { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 2px solid transparent; opacity: .45; flex-wrap: wrap; }
+  .pt-row.is-now, .pt-final.is-now { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+  .pt-row.is-done, .pt-final.is-done { opacity: 1; }
+  .pt-steps.is-direct .pt-box { display: none; }
+  .pt-lab { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+  .pt-final .pt-lab { font-size: 1.35rem; }
+  .pt-s.th-slot-sm { height: 58px; font-size: 1.7rem; font-variant-numeric: tabular-nums; width: 76px; }
+  .pt-s.w3.th-slot-sm { width: 88px; } .pt-s.w4.th-slot-sm { width: 104px; } .pt-s.w5.th-slot-sm { width: 120px; }
+  .pt-tag { display: inline-flex; width: 40px; height: 40px; border-radius: 50%; background: #fff6f2; border: 3px solid #e0603a; color: #e0603a; font-weight: 900; font-size: 1.25rem; align-items: center; justify-content: center; flex: none; }
+
+  .th-play .th-cols { grid-template-columns: minmax(0, 1.3fr) minmax(470px, 1fr); }
+  .th-answer-col .th-bottom-play { display: none; }
+  .intro-ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  .intro-steps { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 1.15rem; }
+
+  /* 아이폰 세로 */
+  .th-narrow .pt-q { font-size: 1.35rem; white-space: normal; }
+  .th-narrow .sh-row { gap: 6px; }
+  .th-narrow .sh-name { font-size: .85rem; }
+  .th-narrow .sh-count { font-size: 1rem; min-width: 0; padding: 0 4px; }
+  .th-narrow .sh-q { font-size: 1.6rem; }
+  .th-narrow .nt { border-spacing: 2px; }
+  .th-narrow .nt td { width: 62px; height: 40px; font-size: 1rem; }
+  .th-narrow .nt th { font-size: 1rem; }
+  .th-narrow .eq-big { font-size: 1.6rem; gap: 6px; }
+  .th-narrow .eq-box { width: 44px; height: 42px; font-size: 1.3rem; }
+  .th-narrow .cs td { font-size: 1.15rem; padding: 4px 8px; }
+  .th-narrow .cs td.nth { font-size: .95rem; }
+  .th-narrow .cs td.ex { min-width: 0; }
+  .th-narrow .cal td { width: 40px; height: 34px; font-size: 1.05rem; }
+  .th-narrow .cal th { font-size: .85rem; }
+  .th-narrow .calc td { width: 54px; height: 48px; font-size: 1.5rem; }
+  .th-narrow .pt-lab { font-size: 1.1rem; white-space: normal; text-align: center; }
+  .th-narrow .pt-s.th-slot-sm { height: 50px; font-size: 1.3rem; width: 60px; }
+  .th-narrow .pt-s.w3.th-slot-sm { width: 62px; } .th-narrow .pt-s.w4.th-slot-sm { width: 70px; } .th-narrow .pt-s.w5.th-slot-sm { width: 82px; }
+  .th-narrow .pt-final { gap: 4px; padding: 6px 4px; }
+  .th-narrow .intro-ex { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<script src="../../shared/tamheom.js?v=23"></script>
+<script>
+(function () {
+  const T = Tamheom;
+  const { randInt, pick, h } = T;
+  const MODE = ({ shape: 'shape', table: 'table', eq: 'eq', calc: 'calc', calendar: 'calendar' })[new URLSearchParams(location.search).get('t')] || 'shape';
+  const NTH = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'];
+
+  /* ---------- 공통 도우미 ---------- */
+  // 숫자 칸: 답의 자리 수에 맞춰 너비를 정함
+  function sm(ans) {
+    const len = String(ans).length;
+    const s = T.slot({ small: true, max: Math.max(2, len + (len >= 3 ? 1 : 0)), label: '숫자 칸' });
+    s.el.classList.add('pt-s');
+    if (len >= 3) s.el.classList.add('w' + Math.min(5, len));
+    return s;
+  }
+  function cols(el) {
+    const c = h('div', 'th-cols'), left = h('div', 'th-visual'), right = h('div', 'th-answer-col');
+    c.appendChild(left); c.appendChild(right); el.appendChild(c);
+    return { left, right };
+  }
+  const part = p => typeof p === 'string' ? h('span', 'pt-lab', p) : (p.el || p);
+  function stepsUI(right, head) {
+    const box = h('div', 'pt-steps');
+    if (head) box.appendChild(h('div', 'fs-head', head));
+    const qbox = h('div', 'pt-box');
+    box.appendChild(qbox);
+    right.appendChild(box);
+    return {
+      el: box,
+      row(parts) { const r = h('div', 'pt-row'); parts.forEach(p => r.appendChild(part(p))); qbox.appendChild(r); return r; },
+      final(parts) { const r = h('div', 'pt-final'); parts.forEach(p => r.appendChild(part(p))); box.appendChild(r); return r; },
+      noBox() { qbox.remove(); }
+    };
+  }
+  function helpEl(parent) { const e = h('div', 'step-help fs-help'); parent.appendChild(e); return e; }
+
+  /* 단계 풀이 흐름 (마지막 단계 = 최종 답). 3단계는 바로 최종 답, 틀리면 ①부터 같이.
+   * step: { box, slots, answers, why(), help } */
+  function runSteps(ctx, pad, steps, opts) {
+    const help = opts.help, ui = opts.ui;
+    let mode = opts.direct && steps.length > 1 ? 'direct' : 'steps', cur = 0;
+    const last = steps[steps.length - 1];
+    steps.forEach(st => { st.wrongs = 0; });
+    window.__ptSteps = steps;
+    const isEmpty = st => st.slots.some(s => s.value === '');
+    const okOf = st => st.slots.every((s, i) => s.number === st.answers[i]);
+    function focus() {
+      steps.forEach((st, i) => { st.box.classList.toggle('is-now', i === cur); st.box.classList.toggle('is-done', i < cur); });
+      pad.setSlots(steps[cur].slots);
+    }
+    if (mode === 'steps') focus();
+    else { ui.el.classList.add('is-direct'); last.box.classList.add('is-now'); pad.setSlots(last.slots); }
+    return function check() {
+      const st = mode === 'direct' ? last : steps[cur];
+      if (isEmpty(st)) { ctx.say('빈칸에 숫자를 써 보자', 'info'); return; }
+      if (okOf(st)) {
+        st.slots.forEach(s => { s.mark('right'); s.lock(); });
+        help.innerHTML = '';
+        if (mode === 'steps' && cur < steps.length - 1) { cur += 1; focus(); }
+        else { steps.forEach(x => { x.box.classList.remove('is-now'); x.box.classList.add('is-done'); }); ctx.correct(opts.praise); }
+        return;
+      }
+      const why = st.why ? st.why() : '';
+      st.slots.forEach((s, i) => { if (s.number !== st.answers[i]) s.mark('wrong'); });
+      if (mode === 'direct') {
+        ctx.wrong((why ? why + '. ' : '괜찮아, ') + '하나씩 같이 해 보자');
+        last.slots.forEach(s => s.clear());
+        mode = 'steps'; cur = 0;
+        ui.el.classList.remove('is-direct'); last.box.classList.remove('is-now');
+        if (opts.onSteps) opts.onSteps();
+        focus();
+        return;
+      }
+      st.wrongs += 1;
+      ctx.wrong(why || undefined);
+      if (st.wrongs >= 2) { help.innerHTML = '도움: ' + st.help; if (st.onHelp) st.onHelp(); }
+      pad.setSlots(st.slots);
+    };
+  }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const fmt = s => String(s).replace(/([-+*/])/g, ' $1 ').replace(/-/g, '−').replace(/\*/g, '×').replace(/\//g, '÷');
+  function evalExpr(s) {   // '60-10', '10+30+2', '7*32', '16/4' (왼쪽부터 차례로)
+    const tok = String(s).match(/\d+|[-+*/]/g);
+    let v = +tok[0];
+    for (let i = 1; i < tok.length; i += 2) {
+      const n = +tok[i + 1], o = tok[i];
+      v = o === '+' ? v + n : o === '-' ? v - n : o === '*' ? v * n : v / n;
+    }
+    return v;
+  }
+  const hasOp = s => /[-+*/]/.test(String(s));
+
+  /* ================= 1) 모양의 배열 ================= */
+  // 각 모양: gw×gh 격자 안에서 n째 칸들의 [x, y] (y는 아래에서부터)
+  const SHAPES = {
+    L:      { gw: 4, gh: 4, cells: n => { const c = []; for (let y = 0; y < n; y++) c.push([0, y]); for (let x = 1; x < n; x++) c.push([x, 0]); return c; }, count: n => 2 * n - 1 },
+    rect2:  { gw: 5, gh: 2, cells: n => { const c = []; for (let x = 0; x <= n; x++) { c.push([x, 0]); c.push([x, 1]); } return c; }, count: n => 2 * n + 2 },
+    plus:   { gw: 7, gh: 7, cells: n => { const c = [[3, 3]]; for (let k = 1; k < n; k++) c.push([3 + k, 3], [3 - k, 3], [3, 3 + k], [3, 3 - k]); return c; }, count: n => 4 * n - 3 },
+    T:      { gw: 7, gh: 4, cells: n => { const c = []; for (let x = 3 - (n - 1); x <= 3 + (n - 1); x++) c.push([x, 0]); for (let y = 1; y < n; y++) c.push([3, y]); return c; }, count: n => 3 * n - 2 },
+    stairs: { gw: 4, gh: 4, cells: n => { const c = []; for (let x = 0; x < n; x++) for (let y = 0; y <= x; y++) c.push([x, y]); return c; }, count: n => n * (n + 1) / 2 },
+    square: { gw: 4, gh: 4, cells: n => { const c = []; for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) c.push([x, y]); return c; }, count: n => n * n }
+  };
+  function makeShape(level) {
+    const lin = ['L', 'rect2', 'plus', 'T'], grow = ['stairs', 'square'];
+    const kind = level === 1 ? pick(lin) : level === 2 ? pick(Math.random() < 0.5 ? grow : lin) : pick(lin.concat(grow, grow));
+    const S = SHAPES[kind];
+    return { kind, counts: [1, 2, 3, 4, 5].map(S.count) };
+  }
+  function shapeSVG(kind, n, size) {
+    const S = SHAPES[kind], cell = Math.floor(size / Math.max(S.gw, S.gh));
+    const W = cell * S.gw, H = cell * S.gh;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${W + 4} ${H + 4}`); s.setAttribute('width', W + 4); s.setAttribute('height', H + 4); s.setAttribute('class', 'pt-svg');
+    let out = `<rect x="2" y="2" width="${W}" height="${H}" fill="#f7fbff" stroke="#9cc9e6" stroke-width="2" stroke-dasharray="5 4"/>`;
+    for (let i = 1; i < S.gw; i++) out += `<line x1="${2 + i * cell}" y1="2" x2="${2 + i * cell}" y2="${H + 2}" stroke="#d3e8f5" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    for (let j = 1; j < S.gh; j++) out += `<line x1="2" y1="${2 + j * cell}" x2="${W + 2}" y2="${2 + j * cell}" stroke="#d3e8f5" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    S.cells(n).forEach(([x, y]) => {
+      out += `<rect x="${2 + x * cell}" y="${2 + (S.gh - 1 - y) * cell}" width="${cell}" height="${cell}" fill="#a8d98a" stroke="#5a9e47" stroke-width="2"/>`;
+    });
+    s.innerHTML = out;
+    return s;
+  }
+  function shapeQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question pt-q', '색칠한 정사각형이 몇 개씩 늘어날까요?'));
+    const pic = h('div', 'pt-pic');
+    const row = h('div', 'sh-row');
+    const narrow = document.documentElement.classList.contains('th-narrow');
+    const size = narrow ? 62 : 132;
+    const S = SHAPES[p.kind];
+    const counts = [];
+    for (let n = 1; n <= 4; n++) {
+      const c = h('div', 'sh-cell');
+      c.appendChild(h('div', 'sh-name', NTH[n - 1]));
+      c.appendChild(shapeSVG(p.kind, n, size));
+      const k = h('div', 'sh-count', ctx.level < 3 ? p.counts[n - 1] + '개' : '?');
+      counts.push(k);
+      c.appendChild(k);
+      row.appendChild(c);
+    }
+    const q = h('div', 'sh-cell');
+    q.appendChild(h('div', 'sh-name', '다섯째'));
+    const cell = Math.floor(size / Math.max(S.gw, S.gh));
+    const qb = h('div', 'sh-q', '?');
+    qb.style.width = (cell * S.gw + 4) + 'px'; qb.style.height = (cell * S.gh + 4) + 'px';
+    q.appendChild(qb);
+    q.appendChild(h('div', 'sh-count', '?개'));
+    row.appendChild(q);
+    pic.appendChild(row);
+    const diffs = h('div', 'sh-diffs');
+    pic.appendChild(diffs);
+    left.appendChild(pic);
+    const showCounts = () => {
+      counts.forEach((k, i) => { k.textContent = p.counts[i] + '개'; });
+      diffs.innerHTML = [0, 1, 2].map(i => `<span>${p.counts[i]} → ${p.counts[i + 1]} (+${p.counts[i + 1] - p.counts[i]})</span>`).join('<span>·</span>');
+    };
+
+    const d5 = p.counts[4] - p.counts[3];
+    const ui = stepsUI(right, '다섯째에는 정사각형이 몇 개일까요?');
+    const a = sm(d5), b = sm(p.counts[4]);
+    const r1 = ui.row(['① 넷째보다', a, '개 더 많아요']);
+    const fin = ui.final(['② 다섯째는', b, '개']);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const linear = p.counts[1] - p.counts[0] === p.counts[2] - p.counts[1];
+    const steps = [
+      { box: r1, slots: [a], answers: [d5], onHelp: showCounts,
+        why: () => a.number === p.counts[3] - p.counts[2] && !linear ? '늘어나는 수도 커지고 있어. 잘 봐' : '',
+        help: linear ? `한 번에 ${d5}개씩 늘어나요 (${p.counts.slice(0, 4).join(', ')})`
+          : `늘어나는 수가 ${p.counts[1] - p.counts[0]}, ${p.counts[2] - p.counts[1]}, ${p.counts[3] - p.counts[2]}, … 이니까 다음은 ${d5}` },
+      { box: fin, slots: [b], answers: [p.counts[4]],
+        why: () => b.number === d5 ? '넷째 개수에 더해 보자' : '',
+        help: `넷째 ${p.counts[3]}개 + ${d5}개 = ${p.counts[4]}개` }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '규칙을 잘 찾았어!', onSteps: showCounts });
+  }
+
+  /* ================= 2) 수 배열표 ================= */
+  function makeTable(level) {
+    let a, b, s;
+    if (level === 1) {
+      [a, b] = pick([[1, 10], [10, 100], [100, 1000]]);
+      s = a === 1 ? 10 * randInt(2, 8) + 1 : a === 10 ? 100 * randInt(1, 6) + 10 : 1000 * randInt(1, 5) + 100;
+    } else {
+      do {
+        const k = pick([1, 10, 100]);
+        a = pick([2, 3, 5]) * k; b = pick([10, 20, 50]) * k;
+        s = k * randInt(1, 9) * pick([1, 10]) + a;
+      } while (s + 3 * b + 4 * a > 9999);
+    }
+    // 빈칸 두 개: 첫 줄·첫 칸이 아닌 곳에서
+    const cells = [];
+    for (let r = 1; r < 4; r++) for (let c = 1; c < 5; c++) cells.push([r, c]);
+    const blanks = shuffle(cells).slice(0, 2).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    return { a, b, s, blanks };
+  }
+  const tv = (p, r, c) => p.s + r * p.b + c * p.a;
+  function tableQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question pt-q', '수 배열표에서 규칙을 찾아보세요'));
+    const pic = h('div', 'pt-pic');
+    const t = h('table', 'nt');
+    const isBlank = (r, c) => p.blanks.findIndex(x => x[0] === r && x[1] === c);
+    let html = '<tr><th></th>' + [0, 1, 2, 3, 4].map(c => `<th class="arr-r">${c === 0 ? '' : '→'}</th>`).join('') + '</tr>';
+    for (let r = 0; r < 4; r++) {
+      html += `<tr><th class="arr-c">${r === 0 ? '' : '↓'}</th>`;
+      for (let c = 0; c < 5; c++) {
+        const bi = isBlank(r, c);
+        html += bi >= 0 ? `<td class="blank">${'가나'[bi]}</td>` : `<td data-r="${r}" data-c="${c}">${tv(p, r, c)}</td>`;
+      }
+      html += '</tr>';
+    }
+    t.innerHTML = html;
+    pic.appendChild(t);
+    pic.appendChild(h('div', 'pt-note', '→ 오른쪽으로, ↓ 아래로 갈 때 얼마씩 커질까요?'));
+    left.appendChild(pic);
+    const hiRow = () => t.querySelectorAll('td[data-r="0"]').forEach(x => x.classList.add('hi-r'));
+    const hiCol = () => t.querySelectorAll('td[data-c="0"]').forEach(x => x.classList.add('hi-c'));
+
+    const ga = tv(p, p.blanks[0][0], p.blanks[0][1]), na = tv(p, p.blanks[1][0], p.blanks[1][1]);
+    const ui = stepsUI(right, '가와 나에 알맞은 수는?');
+    const s1 = sm(p.a), s2 = sm(p.b), g = sm(ga), n = sm(na);
+    const r1 = ui.row(['① → 방향으로', s1, '씩 커져요']);
+    const r2 = ui.row(['② ↓ 방향으로', s2, '씩 커져요']);
+    const pair = h('div'); pair.style.display = 'flex'; pair.style.alignItems = 'center'; pair.style.gap = '8px';
+    pair.appendChild(h('span', 'pt-tag', '가')); pair.appendChild(g.el); pair.appendChild(h('span', 'pt-tag', '나')); pair.appendChild(n.el);
+    const fin = ui.final(['③', pair]);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const near = (r, c) => {   // 빈칸 왼쪽 수 또는 위쪽 수로 설명
+      if (c > 0 && isBlank(r, c - 1) < 0) return `${tv(p, r, c - 1)} + ${p.a} = ${tv(p, r, c)}`;
+      if (r > 0 && isBlank(r - 1, c) < 0) return `${tv(p, r - 1, c)} + ${p.b} = ${tv(p, r, c)}`;
+      return `${tv(p, r, c + 1)} − ${p.a} = ${tv(p, r, c)}`;
+    };
+    const steps = [
+      { box: r1, slots: [s1], answers: [p.a], onHelp: hiRow,
+        why: () => s1.number === p.b ? '그건 아래로 갈 때야. 옆으로 가 보자' : '',
+        help: `${tv(p, 0, 0)} → ${tv(p, 0, 1)} → ${tv(p, 0, 2)}: ${p.a}씩 커져요` },
+      { box: r2, slots: [s2], answers: [p.b], onHelp: hiCol,
+        why: () => s2.number === p.a ? '그건 옆으로 갈 때야. 아래로 가 보자' : '',
+        help: `${tv(p, 0, 0)} ↓ ${tv(p, 1, 0)} ↓ ${tv(p, 2, 0)}: ${p.b}씩 커져요` },
+      { box: fin, slots: [g, n], answers: [ga, na],
+        why: () => '', help: `가: ${near(p.blanks[0][0], p.blanks[0][1])}, 나: ${near(p.blanks[1][0], p.blanks[1][1])}` }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '수 배열표의 규칙을 찾았어!' });
+  }
+
+  /* ================= 3) 등호가 있는 식 ================= */
+  // left, right: 식 문자열, '?' 가 □ 자리
+  function makeEq(level) {
+    const r = randInt;
+    let forms;
+    if (level === 1) {
+      forms = [
+        () => { const a = r(3, 8), b = r(1, 6), c = r(1, a + b - 1); return { L: `${a}+${b}`, R: `${c}+?`, ans: a + b - c }; },
+        () => { const a = r(2, 7), q = r(1, 6), b = r(1, a + q - 1); return { L: `${a}+?`, R: `${b}+${a + q - b}`, ans: q }; },
+        () => { const a = r(8, 18), b = r(2, a - 2); return { L: `${a}`, R: `${b}+?`, ans: a - b }; }
+      ];
+    } else {
+      forms = [
+        () => { const a = r(4, 9) * 10, b = r(1, a / 10 - 1) * 10; return { L: `${a}`, R: `${b}+?`, ans: a - b }; },
+        () => { const c = r(5, 9) * 10, d = r(1, Math.min(4, c / 10 - 2)) * 10, b = r(1, (c - d) / 10 - 1) * 10; return { L: `${b}+?`, R: `${c}-${d}`, ans: c - d - b }; },
+        () => { const a = r(10, 60), b = r(11, 39); return { L: `${a}+${b}`, R: `${b}+?`, ans: a }; },
+        () => { const a = r(10, 70), b = r(12, 29); const t = Math.floor(b / 10) * 10; return { L: `${a}+${b}`, R: `${a}+${t}+?`, ans: b - t }; },
+        () => { const a = r(20, 80); return { L: `${a}`, R: `${a}+?`, ans: 0 }; }
+      ];
+      if (level === 3) forms.push(
+        () => { const c = r(5, 9) * 10, d = r(1, 4) * 10, b = r(1, 4) * 10; return { L: `?-${b}`, R: `${c}-${d}`, ans: c - d + b }; },
+        () => { const a = r(50, 95), b = r(11, a - 20), c = r(a - b + 5, 99); return { L: `${a}-${b}`, R: `${c}-?`, ans: c - (a - b) }; }
+      );
+    }
+    const f = pick(forms)();
+    if (Math.random() < 0.5) return { L: f.R, R: f.L, ans: f.ans };
+    return f;
+  }
+  function exprHTML(s) {
+    return String(s).split(/([-+*/])/).map(t => t === '?' ? '<span class="eq-box">□</span>' : /[-+*/]/.test(t) ? `<span>${fmt(t)}</span>` : `<span>${t}</span>`).join('');
+  }
+  function balanceSVG(Ls, Rs) {
+    const W = 560, H = 250;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('width', W); s.setAttribute('height', H); s.setAttribute('class', 'pt-svg');
+    const lab = t => fmt(t).replace('?', '□');
+    s.innerHTML = `
+      <rect x="250" y="226" width="60" height="14" rx="7" fill="#c9a26b"/>
+      <rect x="273" y="60" width="14" height="170" fill="#b08550"/>
+      <rect x="70" y="56" width="420" height="12" rx="6" fill="#8a6136"/>
+      <circle cx="280" cy="62" r="12" fill="#e9a24a" stroke="#8a6136" stroke-width="3"/>
+      <line x1="110" y1="68" x2="80" y2="150" stroke="#8a6136" stroke-width="3"/><line x1="110" y1="68" x2="140" y2="150" stroke="#8a6136" stroke-width="3"/>
+      <line x1="450" y1="68" x2="420" y2="150" stroke="#8a6136" stroke-width="3"/><line x1="450" y1="68" x2="480" y2="150" stroke="#8a6136" stroke-width="3"/>
+      <path d="M30 150 H190 Q180 180 110 182 Q40 180 30 150 Z" fill="#dcf1d2" stroke="#6fb35a" stroke-width="3"/>
+      <path d="M370 150 H530 Q520 180 450 182 Q380 180 370 150 Z" fill="#d9e8fb" stroke="#5f93d6" stroke-width="3"/>
+      <rect x="18" y="96" width="184" height="46" rx="12" fill="#fff" stroke="#6fb35a" stroke-width="3"/>
+      <rect x="358" y="96" width="184" height="46" rx="12" fill="#fff" stroke="#5f93d6" stroke-width="3"/>
+      <text x="110" y="129" font-size="26" text-anchor="middle" fill="#2b6b42">${lab(Ls)}</text>
+      <text x="450" y="129" font-size="26" text-anchor="middle" fill="#2c5fa5">${lab(Rs)}</text>
+      <text x="280" y="34" font-size="22" text-anchor="middle" fill="#c35a00">양쪽 무게가 같아요</text>`;
+    return s;
+  }
+  function eqQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question pt-q', '등호(=)의 양쪽은 크기가 같아요'));
+    const pic = h('div', 'pt-pic');
+    pic.appendChild(balanceSVG(p.L, p.R));
+    const big = h('div', 'eq-big');
+    big.innerHTML = exprHTML(p.L) + '<span>=</span>' + exprHTML(p.R);
+    pic.appendChild(big);
+    left.appendChild(pic);
+
+    const known = p.L.includes('?') ? p.R : p.L, unk = p.L.includes('?') ? p.L : p.R;
+    const kv = evalExpr(known);
+    const ui = stepsUI(right, '□ 안에 알맞은 수는?');
+    const help = helpEl(ui.el);
+    const b = sm(p.ans);
+    const steps = [];
+    const unkTxt = fmt(unk).replace('?', '□');
+    if (hasOp(known)) {
+      const a = sm(kv);
+      const r1 = ui.row([`① ${fmt(known)} =`, a]);
+      steps.push({ box: r1, slots: [a], answers: [kv], why: () => '', help: `${fmt(known)} = ${kv}` });
+    } else ui.noBox();
+    const fin = ui.final([`${steps.length ? '② ' : ''}${unkTxt} = ${kv} 이니까 □ =`, b]);
+    ui.el.appendChild(help);
+    let solve;
+    if (/^\?\+/.test(unk)) solve = `${kv} − ${unk.split('+').slice(1).reduce((s, x) => s + +x, 0)}`;
+    else if (/\+\?$/.test(unk)) solve = `${kv} − ${unk.split('+').slice(0, -1).reduce((s, x) => s + +x, 0)}`;
+    else if (/^\?-/.test(unk)) solve = `${kv} + ${unk.split('-')[1]}`;
+    else solve = `${unk.split('-')[0]} − ${kv}`;
+    steps.push({ box: fin, slots: [b], answers: [p.ans],
+      why: () => b.number === kv ? '□는 계산 결과가 아니야. 반대쪽과 같아지게 해 보자' : '',
+      help: `□ = ${solve} = ${p.ans}` });
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '등호의 뜻을 잘 알았어!' });
+  }
+
+  /* ================= 4) 계산식의 배열 ================= */
+  // rows: 첫째~다섯째 식 [a, op, b, c]. rule: 규칙 질문 { text: ['앞', '?', '뒤'], ans }
+  function makeCalc(level) {
+    const r = randInt;
+    const gens = {
+      addConst() {
+        const d = pick([10, 100]);
+        const a0 = 100 * r(1, 4), b0 = d === 10 ? 10 * r(8, 19) : 100 * r(5, 7) + pick([0, 50]);
+        return { rows: [0, 1, 2, 3, 4].map(i => [a0 + i * d, '+', b0 - i * d, a0 + b0]), rule: ['앞 수는', d, '씩 커져요'], d };
+      },
+      subConst() {
+        const d = pick([10, 100]);
+        const a0 = d === 100 ? 100 * r(2, 4) : 10 * r(5, 8), c = d === 100 ? 10 * r(1, 9) : r(11, 39);
+        return { rows: [0, 1, 2, 3, 4].map(i => [a0 + i * d, '-', a0 - c + i * d, c]), rule: ['두 수 모두', d, '씩 커져요'], d };
+      },
+      addGrow() {
+        const d = pick([10, 100]), a0 = 100 * r(1, 3) + 10 * r(1, 5), b = r(11, 49);
+        return { rows: [0, 1, 2, 3, 4].map(i => [a0 + i * d, '+', b, a0 + b + i * d]), rule: ['앞 수와 답이', d, '씩 커져요'], d };
+      },
+      subNine() {
+        return { rows: [0, 1, 2, 3, 4].map(i => [9000 - 1000 * i, '-', 112 + 111 * i, 8888 - 1111 * i]), rule: ['빼는 수는', 111, '씩 커져요'] };
+      },
+      sub9999() {
+        return { rows: [0, 1, 2, 3, 4].map(i => [9999, '-', 8765 - 1111 * i, 1234 + 1111 * i]), rule: ['빼는 수는', 1111, '씩 작아져요'] };
+      },
+      mulHalf() {
+        const a0 = pick([3, 5, 6, 7, 9]), b0 = pick([32, 48, 64, 80]);
+        return { rows: [0, 1, 2, 3, 4].map(i => [a0 * 2 ** i, '*', b0 / 2 ** i, a0 * b0]), rule: ['앞 수는', 2, '배가 돼요'] };
+      },
+      divDouble() {
+        const b0 = pick([2, 3, 4, 5]), q = r(2, 6);
+        return { rows: [0, 1, 2, 3, 4].map(i => [q * b0 * 2 ** i, '/', b0 * 2 ** i, q]), rule: ['두 수 모두', 2, '배가 돼요'] };
+      },
+      rep101() {
+        return { rows: [1, 2, 3, 4, 5].map(k => [1111 * k, '/', 101, 11 * k]), rule: ['앞 수는', 1111, '씩 커져요'] };
+      },
+      rep11() {
+        return { rows: [1, 2, 3, 4, 5].map(k => [11110 * k, '/', 11, 1010 * k]), rule: ['앞 수는', 11110, '씩 커져요'] };
+      }
+    };
+    const names = level === 1 ? ['addConst', 'subConst'] : level === 2 ? ['addGrow', 'subNine', 'sub9999', 'mulHalf', 'divDouble', 'addConst', 'subConst']
+      : ['addConst', 'subConst', 'addGrow', 'subNine', 'sub9999', 'mulHalf', 'divDouble', 'rep101', 'rep11'];
+    const kind = pick(names);
+    return Object.assign({ kind }, gens[kind]());
+  }
+  function calcQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question pt-q', '계산식의 배열에서 규칙을 찾아보세요'));
+    const pic = h('div', 'pt-pic');
+    const t = h('table', 'cs');
+    t.innerHTML = p.rows.map((x, i) => i < 4
+      ? `<tr><td class="nth">${NTH[i]}</td><td class="ex">${x[0]} ${fmt(x[1])} ${x[2]} = ${x[3]}</td></tr>`
+      : `<tr class="q"><td class="nth">${NTH[i]}</td><td class="ex">? ${fmt(x[1])} ? = ?</td></tr>`).join('');
+    pic.appendChild(t);
+    left.appendChild(pic);
+
+    const f = p.rows[4];
+    const ui = stepsUI(right, '다섯째에 알맞은 식은?');
+    const rs = sm(p.rule[1]);
+    const r1 = ui.row(['① ' + p.rule[0], rs, p.rule[2]]);
+    const x = sm(f[0]), y = sm(f[2]), z = sm(f[3]);
+    const fin = ui.final(['②', x, fmt(f[1]), y, '=', z]);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const R = p.rows;
+    const steps = [
+      { box: r1, slots: [rs], answers: [p.rule[1]], why: () => '',
+        help: `앞 수: ${R[0][0]}, ${R[1][0]}, ${R[2][0]}, ${R[3][0]} / 뒤 수: ${R[0][2]}, ${R[1][2]}, ${R[2][2]}, ${R[3][2]}` },
+      { box: fin, slots: [x, y, z], answers: [f[0], f[2], f[3]],
+        why: () => z.number !== f[3] && x.number === f[0] && y.number === f[2] ? '답 칸도 규칙을 따라 보자' : '',
+        help: `넷째 ${R[3][0]} ${fmt(R[3][1])} ${R[3][2]} = ${R[3][3]} 에서 규칙대로 → ${f[0]} ${fmt(f[1])} ${f[2]} = ${f[3]}` }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '다음 식을 잘 찾았어!' });
+  }
+
+  /* ================= 5) 달력 · 계산기 ================= */
+  const TPL = {
+    h3: [[0, 0], [0, 1], [0, 2]], v3: [[0, 0], [1, 0], [2, 0]], d3: [[0, 0], [1, 1], [2, 2]],
+    sq: [[0, 0], [0, 1], [1, 0], [1, 1]], plus: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]]
+  };
+  function calendarGrid(start, days) {
+    const g = [];
+    for (let i = 0; i < Math.ceil((start + days) / 7) * 7; i++) {
+      if (i % 7 === 0) g.push([]);
+      const d = i - start + 1;
+      g[g.length - 1].push(d >= 1 && d <= days ? d : null);
+    }
+    return g;
+  }
+  const CALC_GRID = [[7, 8, 9], [4, 5, 6], [1, 2, 3]];
+  function makeCalendar(level) {
+    const board = level === 1 ? 'cal' : pick(['cal', 'cal', 'calc']);
+    const start = randInt(0, 6), days = pick([30, 31]);
+    const grid = board === 'cal' ? calendarGrid(start, days) : CALC_GRID;
+    const shapes = level === 1 ? ['h3', 'v3'] : level === 2 ? ['h3', 'v3', 'd3', 'sq'] : ['h3', 'v3', 'd3', 'sq', 'plus'];
+    const shape = pick(shapes);
+    const tpl = TPL[shape];
+    const spots = [];
+    for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) {
+      if (tpl.every(([dr, dc]) => grid[r + dr] && grid[r + dr][c + dc] != null)) spots.push([r, c]);
+    }
+    const [r0, c0] = pick(spots);
+    const pos = tpl.map(([dr, dc]) => [r0 + dr, c0 + dc]);
+    const v = pos.map(([r, c]) => grid[r][c]);
+    let L, R, ans;
+    if (shape === 'h3' || shape === 'v3' || shape === 'd3') {
+      const [x, y, z] = v;
+      const f = level === 3 ? randInt(0, 3) : randInt(0, 1);
+      if (f === 0) { L = `${x}+${z}`; R = `${y}*?`; ans = 2; }
+      else if (f === 1) { L = `${x}+${z}`; R = `?*2`; ans = y; }
+      else if (f === 2) { L = `${x}+${y}+${z}`; R = `${y}*?`; ans = 3; }
+      else { L = `${x}+${y}+${z}`; R = `?*3`; ans = y; }
+    } else if (shape === 'sq') {
+      const [a, b, c, d] = v;
+      if (Math.random() < 0.5) { L = `${a}+${d}`; R = `${b}+?`; ans = c; } else { L = `${b}+${c}`; R = `?+${d}`; ans = a; }
+    } else {
+      const [t, l, c, rr, b] = v;
+      if (Math.random() < 0.5) { L = `${t}+${b}`; R = `${l}+?`; ans = rr; } else { L = `${l}+${rr}`; R = `${c}*?`; ans = 2; }
+    }
+    return { board, start, days, pos, L, R, ans };
+  }
+  function calendarQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question pt-q', p.board === 'cal' ? '달력에서 규칙적인 계산식을 만들어요' : '계산기 숫자에서 규칙적인 계산식을 만들어요'));
+    const pic = h('div', 'pt-pic');
+    const marked = (r, c) => p.pos.some(([a, b]) => a === r && b === c);
+    if (p.board === 'cal') {
+      const grid = calendarGrid(p.start, p.days);
+      const t = h('table', 'cal');
+      const wd = ['일', '월', '화', '수', '목', '금', '토'];
+      t.innerHTML = '<tr>' + wd.map((d, i) => `<th class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</th>`).join('') + '</tr>' +
+        grid.map((row, r) => '<tr>' + row.map((d, c) => d == null ? '<td class="empty"></td>'
+          : `<td class="${[c === 0 ? 'sun' : c === 6 ? 'sat' : '', marked(r, c) ? 'mark' : ''].join(' ')}">${d}</td>`).join('') + '</tr>').join('');
+      pic.appendChild(t);
+    } else {
+      const box = h('div', 'calc-box');
+      box.appendChild(h('div', 'calc-screen'));
+      const t = h('table', 'calc');
+      t.innerHTML = CALC_GRID.map((row, r) => '<tr>' + row.map((d, c) => `<td class="${marked(r, c) ? 'mark' : ''}">${d}</td>`).join('') + '</tr>').join('');
+      box.appendChild(t);
+      pic.appendChild(box);
+    }
+    const big = h('div', 'eq-big');
+    big.innerHTML = exprHTML(p.L) + '<span>=</span>' + exprHTML(p.R);
+    pic.appendChild(big);
+    left.appendChild(pic);
+
+    const kv = evalExpr(p.L);
+    const ui = stepsUI(right, '색칠한 수로 만든 식, □는?');
+    const a = sm(kv), b = sm(p.ans);
+    const r1 = ui.row([`① ${fmt(p.L)} =`, a]);
+    const fin = ui.final([`② ${fmt(p.R).replace('?', '□')} = ${kv} 이니까 □ =`, b]);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    let solve;
+    const m = p.R.match(/^(\d+)\*\?$/), m2 = p.R.match(/^\?\*(\d+)$/), m3 = p.R.match(/^(\d+)\+\?$/), m4 = p.R.match(/^\?\+(\d+)$/);
+    if (m) solve = `${m[1]} × □ = ${kv} → □ = ${p.ans}`;
+    else if (m2) solve = `□ × ${m2[1]} = ${kv} → □ = ${kv} ÷ ${m2[1]} = ${p.ans}`;
+    else if (m3) solve = `□ = ${kv} − ${m3[1]} = ${p.ans}`;
+    else solve = `□ = ${kv} − ${m4[1]} = ${p.ans}`;
+    const steps = [
+      { box: r1, slots: [a], answers: [kv], why: () => '', help: `${fmt(p.L)} = ${kv}` },
+      { box: fin, slots: [b], answers: [p.ans], why: () => b.number === kv ? '□는 계산 결과가 아니야. 양쪽이 같아지게 해 보자' : '', help: solve }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '규칙적인 계산식을 만들었어!' });
+  }
+
+  /* ---------- 설명 화면 ---------- */
+  function intro(el) {
+    const box = h('div', 'intro-ex');
+    const pic = h('div', 'pt-pic');
+    const text = h('div');
+    if (MODE === 'shape') {
+      const row = h('div', 'sh-row');
+      [1, 2, 3].forEach(n => { const c = h('div', 'sh-cell'); c.appendChild(h('div', 'sh-name', NTH[n - 1])); c.appendChild(shapeSVG('L', n, 90)); c.appendChild(h('div', 'sh-count', SHAPES.L.count(n) + '개')); row.appendChild(c); });
+      pic.appendChild(row);
+      text.innerHTML = `<ol class="intro-steps"><li>색칠한 정사각형을 세어 수로 나타내요: 1, 3, 5, …</li>
+        <li>① 몇 개씩 늘어나는지 찾아요 (+2, +2)</li><li>② 그만큼 더해서 다음 모양의 개수를 구해요</li></ol>`;
+    } else if (MODE === 'table') {
+      const t = h('table', 'nt');
+      t.innerHTML = '<tr><td class="hi-r">4100</td><td class="hi-r">4200</td><td class="hi-r">4300</td></tr><tr><td class="hi-c">5100</td><td>5200</td><td class="blank">가</td></tr>';
+      pic.appendChild(t);
+      text.innerHTML = `<ol class="intro-steps"><li>① → 방향: 4100, 4200, 4300 … <b>100씩</b> 커져요</li>
+        <li>② ↓ 방향: 4100, 5100 … <b>1000씩</b> 커져요</li><li>③ 규칙으로 빈칸을 채워요: 가 = 5300</li></ol>`;
+    } else if (MODE === 'eq') {
+      const big = h('div', 'eq-big'); big.style.fontSize = '2rem';
+      big.innerHTML = exprHTML('30+?') + '<span>=</span>' + exprHTML('60-10');
+      pic.appendChild(big);
+      text.innerHTML = `<ol class="intro-steps"><li>등호(=)는 <b>크기가 같은 두 양</b>을 나타내요</li>
+        <li>① □가 없는 쪽을 먼저 계산해요: 60 − 10 = 50</li><li>② 30 + □ = 50 이니까 □ = 20</li></ol>`;
+    } else if (MODE === 'calc') {
+      const t = h('table', 'cs');
+      t.innerHTML = '<tr><td class="nth">첫째</td><td class="ex">200 + 150 = 350</td></tr><tr><td class="nth">둘째</td><td class="ex">210 + 140 = 350</td></tr><tr><td class="nth">셋째</td><td class="ex">220 + 130 = 350</td></tr>';
+      pic.appendChild(t);
+      text.innerHTML = `<ol class="intro-steps"><li>① 두 수가 어떻게 바뀌는지 찾아요: 앞 수는 10씩 커지고 뒤 수는 10씩 작아져요</li>
+        <li>② 규칙대로 다음 식을 써요: 230 + 120 = 350</li></ol>`;
+    } else {
+      const t = h('table', 'cal');
+      t.innerHTML = '<tr><td>8</td><td class="mark">9</td><td>10</td></tr><tr><td>15</td><td class="mark">16</td><td>17</td></tr><tr><td>22</td><td class="mark">23</td><td>24</td></tr>';
+      pic.appendChild(t);
+      text.innerHTML = `<ol class="intro-steps"><li>달력에서 아래로 가면 <b>7씩</b>, 옆으로 가면 <b>1씩</b> 커져요</li>
+        <li>① 9 + 23 = 32</li><li>② 가운데 수 16의 2배와 같아요: 9 + 23 = 16 × <b>2</b></li></ol>`;
+    }
+    box.appendChild(pic); box.appendChild(text);
+    el.appendChild(box);
+  }
+
+  const META = {
+    shape: { title: '모양의 배열', emoji: '🟩', sub: '모양이 늘어나는 규칙을 찾아 수로 나타내요', id: 'pat-shape',
+      levels: [
+        { name: '똑같이 늘어나요', desc: '2개씩, 3개씩, 4개씩 늘어나는 모양. 개수가 보여요.' },
+        { name: '계단 · 정사각형', desc: '늘어나는 수가 점점 커지는 모양도 나와요.' },
+        { name: '바로 쓰기', desc: '모양을 보고 다섯째 개수를 바로 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    table: { title: '수 배열표', emoji: '🔢', sub: '→, ↓ 방향으로 얼마씩 커지는지 찾아요', id: 'pat-table',
+      levels: [
+        { name: '1 · 10 · 100 · 1000씩', desc: '4100, 4200, … 처럼. 차근차근.' },
+        { name: '2 · 5 · 20 · 50씩', desc: '여러 가지 규칙. 차근차근.' },
+        { name: '바로 쓰기', desc: '빈칸만 바로 채워요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    eq: { title: '등호(=)가 있는 식', emoji: '⚖️', sub: '양쪽 크기가 같도록 □를 채워요', id: 'pat-eq',
+      levels: [
+        { name: '20까지', desc: '5 + 1 = 2 + □ 처럼 작은 수.' },
+        { name: '100까지', desc: '50 = 30 + □, 30 + □ = 60 − 10 처럼.' },
+        { name: '뺄셈도 · 바로 쓰기', desc: '□ − 20 = 70 − 30 처럼. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    calc: { title: '계산식의 배열', emoji: '🧮', sub: '계산식이 바뀌는 규칙을 찾아 다섯째 식을 써요', id: 'pat-calc',
+      levels: [
+        { name: '덧셈 · 뺄셈', desc: '200 + 150 = 350, 210 + 140 = 350 처럼 답이 같은 식.' },
+        { name: '곱셈 · 나눗셈도', desc: '7 × 32 = 224, 14 × 16 = 224 처럼. 9000 − 112 = 8888 도.' },
+        { name: '바로 쓰기', desc: '다섯째 식을 바로 써요. 1111 ÷ 101 = 11 도 나와요.' }
+      ] },
+    calendar: { title: '달력과 계산기', emoji: '📅', sub: '색칠한 수로 규칙적인 계산식을 만들어요', id: 'pat-calendar',
+      levels: [
+        { name: '달력 가로 · 세로', desc: '세 수 중 양 끝 수의 합 = 가운데 수 × 2.' },
+        { name: '대각선 · 네모 · 계산기', desc: '↘ 방향, 네 칸 네모, 계산기 숫자도 나와요.' },
+        { name: '십자 · 바로 쓰기', desc: '세 수의 합 = 가운데 × 3, 십자 모양도. 틀리면 풀이 칸이 나와요.' }
+      ] }
+  }[MODE];
+
+  document.title = META.title;
+  T.activity({
+    id: META.id,
+    title: META.title,
+    emoji: META.emoji,
+    accent: '#6a43a0',
+    accentSoft: '#f3ecfb',
+    oneLineTop: true,
+    toast: true,
+    subtitle: META.sub,
+    levels: META.levels,
+    intro,
+    question(el, ctx) {
+      const make = { shape: makeShape, table: makeTable, eq: makeEq, calc: makeCalc, calendar: makeCalendar }[MODE];
+      const p = ctx.review || make(ctx.level);
+      ctx.setData(p);
+      window.__pt = p;
+      ({ shape: shapeQuestion, table: tableQuestion, eq: eqQuestion, calc: calcQuestion, calendar: calendarQuestion })[MODE](el, ctx, p);
+    }
+  });
+  window.__ptTest = { makeShape, makeTable, makeEq, makeCalc, makeCalendar, evalExpr, SHAPES, tv };
+})();
+</script>
+</body>
+</html>
