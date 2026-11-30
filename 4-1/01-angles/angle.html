@@ -81,7 +81,7 @@
 (function () {
   const T = Tamheom;
   const { randInt, pick, h } = T;
-  const MODE = ({ measure: 'measure', kind: 'kind', calc: 'calc', shape: 'shape' })[new URLSearchParams(location.search).get('t')] || 'measure';
+  const MODE = ({ measure: 'measure', kind: 'kind', calc: 'calc', tri: 'tri', quad: 'quad', shape: 'tri' })[new URLSearchParams(location.search).get('t')] || 'measure';
   const RAY = '#e0603a', ARC = '#e0603a';
   const rad = d => d * Math.PI / 180;
   const dir = d => [Math.cos(rad(d)), -Math.sin(rad(d))];   // 화면 좌표: 반시계 방향이 +
@@ -427,8 +427,8 @@
 
   /* ================= 4) 삼각형·사각형의 모르는 각 ================= */
   function makeShape(level) {
-    const kind = level === 1 ? 'tri' : level === 2 ? 'quad' : pick(['tri', 'quad']);
-    const step = level === 1 ? 10 : pick([5, 10]);
+    const kind = MODE === 'quad' ? 'quad' : 'tri';
+    const step = level === 1 ? 10 : 5;
     let angs;
     for (let t = 0; t < 500; t++) {
       if (kind === 'tri') {
@@ -609,10 +609,14 @@
       pic.appendChild(h('div', 'ag-fact', '120° + 40° = 160°'));
       pic.appendChild(h('div', 'ag-fact', '120° − 40° = 80°'));
       text.innerHTML = `<ol class="intro-steps"><li><b>합</b>: 두 각도를 더해요</li><li><b>차</b>: 큰 각도에서 작은 각도를 빼요</li><li>자연수의 덧셈·뺄셈처럼 계산하고 °를 붙여요</li></ol>`;
-    } else {
+    } else if (MODE === 'tri') {
       pic.appendChild(shapeSVG({ kind: 'tri', angs: [50, 70, 60], miss: 2 }, '?'));
-      text.innerHTML = `<ol class="intro-steps"><li>삼각형의 세 각의 합 = <b>180°</b></li><li>사각형의 네 각의 합 = <b>360°</b></li>
-        <li>아는 각을 더해요: 50 + 70 = 120</li><li>합에서 빼요: 180 − 120 = <b>60°</b></li></ol>`;
+      text.innerHTML = `<ol class="intro-steps"><li>삼각형의 세 각의 합 = <b>180°</b></li>
+        <li>아는 두 각을 더해요: 50 + 70 = 120</li><li>180에서 빼요: 180 − 120 = <b>60°</b></li></ol>`;
+    } else {
+      pic.appendChild(shapeSVG({ kind: 'quad', angs: [70, 110, 80, 100], miss: 3 }, '?'));
+      text.innerHTML = `<ol class="intro-steps"><li>사각형의 네 각의 합 = <b>360°</b></li>
+        <li>아는 세 각을 더해요: 70 + 110 + 80 = 260</li><li>360에서 빼요: 360 − 260 = <b>100°</b></li></ol>`;
     }
     box.appendChild(pic); box.appendChild(text);
     el.appendChild(box);
@@ -637,11 +641,17 @@
         { name: '5° 단위', desc: '120°, 25° 처럼 5° 단위.' },
         { name: '합이 180° 넘게', desc: '합이 360°까지 나와요.' }
       ] },
-    shape: { title: '모르는 각 찾기', emoji: '🔺', sub: '각의 합으로 모르는 각을 구해요', id: 'angle-shape',
+    tri: { title: '삼각형의 모르는 각', emoji: '🔺', sub: '세 각의 합 180°로 모르는 각을 구해요', id: 'angle-tri',
       levels: [
-        { name: '삼각형', desc: '세 각의 합 180°. 10° 단위. 차근차근.' },
-        { name: '사각형', desc: '네 각의 합 360°. 차근차근.' },
-        { name: '바로 답 쓰기', desc: '삼각형·사각형 섞어서. 틀리면 풀이 칸이 나와요.' }
+        { name: '10° 단위', desc: '60°, 80° 처럼 10° 단위. 차근차근.' },
+        { name: '5° 단위', desc: '65°, 45° 처럼 5° 단위. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    quad: { title: '사각형의 모르는 각', emoji: '🔷', sub: '네 각의 합 360°로 모르는 각을 구해요', id: 'angle-quad',
+      levels: [
+        { name: '10° 단위', desc: '110°, 80° 처럼 10° 단위. 차근차근.' },
+        { name: '5° 단위', desc: '105°, 75° 처럼 5° 단위. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
       ] }
   }[MODE];
 
@@ -658,11 +668,11 @@
     levels: META.levels,
     intro,
     question(el, ctx) {
-      const make = { measure: makeMeasure, kind: makeKind, calc: makeCalc, shape: makeShape }[MODE];
+      const make = { measure: makeMeasure, kind: makeKind, calc: makeCalc, tri: makeShape, quad: makeShape }[MODE];
       const p = ctx.review || make(ctx.level);
       ctx.setData(p);
       window.__ag = p;
-      ({ measure: measureQuestion, kind: kindQuestion, calc: calcQuestion, shape: shapeQuestion })[MODE](el, ctx, p);
+      ({ measure: measureQuestion, kind: kindQuestion, calc: calcQuestion, tri: shapeQuestion, quad: shapeQuestion })[MODE](el, ctx, p);
     }
   });
 })();
