@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>막대그래프</title>
+<link rel="stylesheet" href="../../shared/tamheom.css?v=23" />
+<style>
+  /* 막대그래프 (교과서 모양: 눈금 칸, 5칸마다 진한 선과 수, 이름 칸은 연한 주황) */
+  .bg-pic { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+  .bg-q { font-size: 1.75rem; white-space: nowrap; text-align: center; margin: 4px 0 6px; }
+  .bg-title { font-size: 1.35rem; font-weight: 900; color: var(--accent); text-align: center; }
+  .bg-svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 260px); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .bg-svg text { font-family: inherit; font-weight: 800; fill: var(--ink); }
+  .bg-svg .t-num { font-size: 19px; }
+  .bg-svg .t-cat { font-size: 20px; }
+  .bg-svg .t-cat.is-long { font-size: 17px; }
+  .bg-svg .t-corner { font-size: 14px; font-weight: 700; }
+  .bg-svg .t-unit { font-size: 16px; }
+  .bg-svg .t-q { font-size: 34px; fill: #e0603a; font-weight: 900; }
+  .bg-svg .bar { fill: #f4ad73; transition: opacity .2s; }
+  .bg-svg .bar.is-dim { opacity: .45; }
+  .bg-svg .bar.is-target { fill: #ec8a45; }
+  .bg-svg .t-cat.is-dim { fill: #b98e6a; }
+  .bg-svg .hl { fill: none; stroke: #e0603a; stroke-width: 4; stroke-dasharray: 10 7; rx: 8; opacity: 0; transition: opacity .2s; }
+  .bg-svg .hl.is-on { opacity: 1; }
+  .bg-svg.is-draw { touch-action: none; cursor: pointer; }
+  .bg-svg .col-target { fill: #fffbe8; stroke: #e0b34a; stroke-width: 3; stroke-dasharray: 9 6; }
+
+  /* 표 */
+  .tb { width: 100%; max-width: 720px; }
+  .tb-cap { text-align: center; font-size: 1.1rem; font-weight: 800; color: var(--ink-soft); margin-bottom: 4px; }
+  .tb-grid { display: grid; border: 2px solid #f0c9a6; border-radius: 12px; overflow: hidden; background: #fff; }
+  .tb-c { display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; padding: 4px 6px; font-size: 1.3rem; font-weight: 800; }
+  .tb-h { background: #fde9d6; min-height: 46px; }
+  .tb-v { min-height: 62px; border-top: 2px solid #f0c9a6; font-size: 1.6rem; }
+  .tb-c:not(.tb-first) { border-left: 2px solid #f0c9a6; }
+  .tb-first { font-size: 1.1rem; }
+  .tb-c.tb-sum { background: #fff3e0; }
+  .tb-h.tb-sum { background: #ffe0bd; }
+  .tb .th-slot { width: 74px; height: 52px; font-size: 1.7rem; }
+  .tb .th-slot:not(.is-open):empty::after { content: '?'; color: #c9a54a; }
+
+  /* 풀이: 위 ①② 박스, 아래 최종 답 */
+  .bn-steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .bn-steps .fs-head { margin-bottom: 0; }
+  .bn-box { border: 2px solid var(--line); border-radius: 16px; padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; }
+  .bn-row, .bn-final { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 2px solid transparent; opacity: .45; flex-wrap: wrap; }
+  .bn-row.is-now, .bn-final.is-now { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+  .bn-row.is-done, .bn-final.is-done { opacity: 1; }
+  .bn-steps.is-direct .bn-box { display: none; }
+  .bn-lab { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+  .bn-final .bn-lab { font-size: 1.35rem; }
+  .bn-sm.th-slot-sm { width: 76px; height: 58px; font-size: 1.8rem; }
+  .step-help { font-size: 1.1rem; color: var(--retry); text-align: center; max-width: 470px; }
+  .step-help:empty { display: none; }
+
+  /* 고르기 */
+  .pick-btn { min-height: 60px; min-width: 86px; border-radius: 16px; border: 3px solid var(--line); background: #fff; font-size: 1.35rem; font-weight: 900; color: var(--ink); cursor: pointer; padding: 6px 14px; line-height: 1.3; touch-action: manipulation; }
+  .pick-btn.is-picked { border-color: var(--accent); background: var(--accent-soft); }
+  .pick-btn.is-right { border-color: #2e9d4f; background: #d9f2df; }
+  .pick-btn.is-wrong { border-color: #b8741f; background: #fdf0e3; }
+  .pick-btn:disabled { cursor: default; }
+  .pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .pick-col { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 320px; }
+  .pick-col .pick-btn { width: 100%; }
+
+  /* 막대 그리기 버튼 */
+  .draw-btns { display: flex; gap: 10px; }
+  .draw-btns .pick-btn { min-width: 0; padding: 4px 16px; font-size: 1.25rem; }
+
+  .bn-pad-off .th-key:not(.th-key-check) { opacity: .35; pointer-events: none; }
+  .th-play .th-cols { grid-template-columns: minmax(0, 1.35fr) minmax(440px, 1fr); align-items: center; }
+  .th-answer-col .th-bottom-play { display: none; }
+  .intro-ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  .intro-ex .bg-svg { max-height: 300px; }
+  .intro-steps { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 1.15rem; }
+
+  /* 아이폰 세로 */
+  .th-narrow .bg-q { font-size: 1.3rem; white-space: normal; }
+  .th-narrow .bg-title { font-size: 1.1rem; }
+  .th-narrow .bg-svg { max-height: none; }
+  .th-narrow .tb-c { font-size: .95rem; padding: 2px 2px; }
+  .th-narrow .tb-v { min-height: 50px; font-size: 1.15rem; }
+  .th-narrow .tb-h { min-height: 38px; }
+  .th-narrow .tb-first { font-size: .8rem; }
+  .th-narrow .tb .th-slot { width: 46px; height: 42px; font-size: 1.2rem; }
+  .th-narrow .bn-lab { font-size: 1.1rem; white-space: normal; text-align: center; }
+  .th-narrow .bn-sm.th-slot-sm { width: 64px; height: 50px; font-size: 1.4rem; }
+  .th-narrow .pick-col { min-width: 0; }
+  .th-narrow .pick-btn { font-size: 1.1rem; min-height: 52px; }
+  .th-narrow .intro-ex { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<script src="../../shared/tamheom.js?v=23"></script>
+<script>
+(function () {
+  const T = Tamheom;
+  const { randInt, pick, h, josaW } = T;
+  const MODE = ({ parts: 'parts', read: 'read', compare: 'compare', draw: 'draw', table: 'table' })[new URLSearchParams(location.search).get('t')] || 'parts';
+
+  /* ---------- 주제 (교과서 6단원에 나온 조사 주제) ---------- */
+  const THEMES = [
+    { title: '좋아하는 색깔별 학생 수', axis: '색깔', like: '좋아하는', cats: ['파란색', '노란색', '초록색', '빨간색', '보라색'] },
+    { title: '좋아하는 과목별 학생 수', axis: '과목', like: '좋아하는', cats: ['수학', '영어', '미술', '음악', '체육'] },
+    { title: '희망하는 직업별 학생 수', axis: '직업', like: '희망하는', cats: ['요리사', '의사', '운동선수', '경찰관', '가수'] },
+    { title: '존경하는 사람의 직업별 학생 수', axis: '직업', like: '존경하는', cats: ['선생님', '경찰관', '소방관', '의사'] },
+    { title: '하고 싶어 하는 방과 후 활동별 학생 수', axis: '방과 후 활동', like: '하고 싶어 하는', cats: ['코딩', '바둑', '줄넘기', '로봇 과학', '요리'] },
+    { title: '기르고 싶어 하는 반려동물별 학생 수', axis: '반려동물', like: '기르고 싶어 하는', cats: ['강아지', '고양이', '햄스터', '개구리', '새'] },
+    { title: '가고 싶어 하는 체험 학습 장소별 학생 수', axis: '장소', like: '가고 싶어 하는', cats: ['민속촌', '박물관', '식물원', '미술관', '과학관'] },
+    { title: '하고 싶어 하는 학급 행사별 학생 수', axis: '학급 행사', like: '하고 싶어 하는', cats: ['피구 대회', '영화 감상', '장기 자랑', '종이접기'] }
+  ];
+  const VAL = '학생 수', UNIT = '명';
+  // 한 칸 크기별 눈금 칸 수: 5칸마다 진한 선과 수 (교과서와 같음)
+  const CELLS = { 1: 15, 2: 20, 5: 10, 10: 10 };
+
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const jw = (w, a, b) => { const s = josaW(w, a, b); return `<span class="hi">${w}</span>${s.slice(String(w).length)}`; };
+  const jo = (w, a, b) => josaW(w, a, b);
+
+  // 막대 칸 수 n개: 서로 다르고, 너무 붙지 않게. lo~hi 칸
+  function genCells(n, N, opts) {
+    opts = opts || {};
+    const lo = opts.lo || 1, hi = opts.hi || N - 1;
+    for (let t = 0; t < 400; t++) {
+      const c = [];
+      while (c.length < n) { const v = randInt(lo, hi); if (!c.includes(v)) c.push(v); }
+      if (opts.maxSum && c.reduce((a, b) => a + b, 0) > opts.maxSum) continue;
+      if (opts.notFive != null && c[opts.notFive] % 5 === 0) continue;
+      return c;
+    }
+    return [3, 7, 5, 9].slice(0, n);
+  }
+  // 문제 기본: 주제, 항목, 한 칸 크기, 칸 수
+  function base(level, opts) {
+    opts = opts || {};
+    const th = randInt(0, THEMES.length - 1);
+    const n = opts.n || 4;
+    const cats = shuffle(THEMES[th].cats).slice(0, Math.min(n, THEMES[th].cats.length));
+    const scale = opts.scale || (level === 1 ? 1 : level === 2 ? 2 : pick([5, 10]));
+    const N = CELLS[scale];
+    const hiCell = scale === 10 ? 9 : N - 1;
+    const cells = genCells(cats.length, N, { lo: opts.lo || 2, hi: hiCell, maxSum: opts.maxSumCells, notFive: opts.notFive });
+    return { th, cats, scale, N, cells, vals: cells.map(c => c * scale), horiz: !!opts.horiz };
+  }
+
+  /* ---------- 막대그래프 SVG ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  function graph(p, opts) {
+    opts = opts || {};
+    const th = THEMES[p.th], n = p.cats.length, N = p.N, H_ = p.horiz;
+    const wrap = h('div', 'bg-pic');
+    if (!opts.noTitle) wrap.appendChild(h('div', 'bg-title', th.title));
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'bg-svg');
+    let W, Hh, x0, x1, y0, y1, LA, BA;
+    if (!H_) { W = 640; Hh = 440; LA = 96; BA = 64; x0 = LA; x1 = W - 4; y0 = 14; y1 = Hh - BA; }
+    else { W = 660; Hh = 400; LA = 136; BA = 60; x0 = LA; x1 = W - 26; y0 = 4; y1 = Hh - BA; }
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    const cell = (!H_ ? (y1 - y0) : (x1 - x0)) / N;      // 눈금 한 칸
+    const band = (!H_ ? (x1 - x0) : (y1 - y0)) / n;      // 항목 한 줄
+    const cur = p.cells.slice();
+    const valName = VAL;
+    let out = '';
+    out += `<rect x="1" y="1" width="${W - 2}" height="${Hh - 2}" rx="12" fill="#fde9d6" stroke="#f0c9a6" stroke-width="2"/>`;
+    out += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#fff"/>`;
+    if (opts.target != null) {
+      const t = opts.target;
+      out += !H_ ? `<rect class="col-target" x="${x0 + band * t + 3}" y="${y0 + 2}" width="${band - 6}" height="${y1 - y0 - 4}" rx="8"/>`
+                 : `<rect class="col-target" x="${x0 + 2}" y="${y0 + band * t + 3}" width="${x1 - x0 - 4}" height="${band - 6}" rx="8"/>`;
+    }
+    // 눈금 선
+    for (let k = 0; k <= N; k++) {
+      const major = k % 5 === 0;
+      const st = major ? 'stroke="#5fb0d8" stroke-width="2"' : 'stroke="#cde8f3" stroke-width="1.2"';
+      if (!H_) {
+        const y = y1 - k * cell;
+        out += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" ${st}/>`;
+        if (major) out += `<text class="t-num" x="${x0 - 10}" y="${y + 7}" text-anchor="end">${k * p.scale}</text>`;
+      } else {
+        const x = x0 + k * cell;
+        out += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" ${st}/>`;
+        if (major) out += `<text class="t-num" x="${x}" y="${y1 + 26}" text-anchor="middle">${k * p.scale}</text>`;
+      }
+    }
+    if (!H_) out += `<text class="t-unit" x="10" y="28">(${UNIT})</text>`;
+    else out += `<text class="t-unit" x="${W - 8}" y="${Hh - 8}" text-anchor="end">(${UNIT})</text>`;
+    // 항목 칸 나누는 선, 이름
+    for (let i = 0; i <= n; i++) {
+      if (!H_) { const x = x0 + band * i; out += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${Hh}" stroke="#f0c9a6" stroke-width="2"/>`; }
+      else { const y = y0 + band * i; out += `<line x1="0" y1="${y}" x2="${x1}" y2="${y}" stroke="#f0c9a6" stroke-width="2"/>`; }
+    }
+    p.cats.forEach((c, i) => {
+      const long = c.length > 4 ? ' is-long' : '';
+      const dim = opts.target != null && i !== opts.target ? ' is-dim' : '';
+      if (!H_) out += `<text class="t-cat${long}${dim}" x="${x0 + band * (i + .5)}" y="${y1 + 40}" text-anchor="middle">${c}</text>`;
+      else out += `<text class="t-cat${long}${dim}" x="${LA / 2}" y="${y0 + band * (i + .5) + 7}" text-anchor="middle">${c}</text>`;
+    });
+    // 왼쪽 아래 모서리: 가로·세로가 무엇인지
+    out += `<line x1="0" y1="${Hh}" x2="${LA}" y2="${y1}" stroke="#d9a77c" stroke-width="1.5"/>`;
+    if (!H_) {
+      out += `<text class="t-corner" x="8" y="${y1 + 22}">${valName}</text>`;
+      out += `<text class="t-corner" x="${LA - 6}" y="${Hh - 10}" text-anchor="end">${th.axis.length > 4 ? th.axis.replace(' ', '') : th.axis}</text>`;
+    } else {
+      out += `<text class="t-corner" x="8" y="${y1 + 20}">${th.axis}</text>`;
+      out += `<text class="t-corner" x="${LA - 6}" y="${Hh - 10}" text-anchor="end">${valName}</text>`;
+    }
+    // 가로·세로 표시 (막대그래프 알기: 틀리면 보여 줌)
+    out += `<rect class="hl hl-bottom" x="${x0 + 2}" y="${y1 + 4}" width="${W - x0 - 8}" height="${Hh - y1 - 9}"/>`;
+    out += `<rect class="hl hl-left" x="5" y="${y0 + 2}" width="${LA - 9}" height="${y1 - y0 - 4}"/>`;
+    out += `<g class="bars"></g>`;
+    svg.innerHTML = out;
+    const gb = svg.querySelector('.bars');
+
+    function paint() {
+      let s = '';
+      p.cats.forEach((c, i) => {
+        if (opts.hide === i) {
+          s += !H_ ? `<text class="t-q" x="${x0 + band * (i + .5)}" y="${y1 - 20}" text-anchor="middle">?</text>`
+                   : `<text class="t-q" x="${x0 + 26}" y="${y0 + band * (i + .5) + 12}" text-anchor="middle">?</text>`;
+          return;
+        }
+        const k = cur[i];
+        if (!k) return;
+        const cls = 'bar' + (opts.target === i ? ' is-target' : opts.target != null ? ' is-dim' : '');
+        if (!H_) { const bw = Math.min(band * .4, 52); s += `<rect class="${cls}" x="${x0 + band * (i + .5) - bw / 2}" y="${y1 - k * cell}" width="${bw}" height="${k * cell}"/>`; }
+        else { const bh = Math.min(band * .46, 34); s += `<rect class="${cls}" x="${x0}" y="${y0 + band * (i + .5) - bh / 2}" width="${k * cell}" height="${bh}"/>`; }
+      });
+      gb.innerHTML = s;
+    }
+    if (opts.target != null && opts.drawFrom0) cur[opts.target] = 0;
+    paint();
+    wrap.appendChild(svg);
+
+    const api = {
+      el: wrap, svg,
+      get cells() { return cur; },
+      setBar(i, k) { cur[i] = Math.max(0, Math.min(N, k)); paint(); },
+      highlight(which) { svg.querySelectorAll('.hl').forEach(r => r.classList.toggle('is-on', r.classList.contains('hl-' + which))); },
+      // 그리기: 그래프를 누르거나 끌면 그 높이(길이)로 막대
+      enableDraw(i, onChange) {
+        svg.classList.add('is-draw');
+        let down = false;
+        const at = e => {
+          const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+          const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+          let k = !H_ ? Math.round((y1 - q.y) / cell) : Math.round((q.x - x0) / cell);
+          return Math.max(0, Math.min(N, k));
+        };
+        svg.addEventListener('pointerdown', e => { if (api.locked) return; down = true; try { svg.setPointerCapture(e.pointerId); } catch (_) {} api.setBar(i, at(e)); onChange && onChange(); e.preventDefault(); });
+        svg.addEventListener('pointermove', e => { if (!down || api.locked) return; api.setBar(i, at(e)); onChange && onChange(); });
+        const up = () => { down = false; };
+        svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+      },
+      locked: false
+    };
+    return api;
+  }
+
+  /* ---------- 표 ---------- */
+  // cells: [{ text } | { slot }], sum: { text } | { slot } | null
+  function table(p, cells, sum) {
+    const th = THEMES[p.th];
+    const box = h('div', 'tb');
+    box.appendChild(h('div', 'tb-cap', th.title));
+    const g = h('div', 'tb-grid');
+    const cols = p.cats.length + 1 + (sum ? 1 : 0);
+    g.style.gridTemplateColumns = `max-content repeat(${cols - 1}, minmax(0, 1fr))`;
+    g.appendChild(h('div', 'tb-c tb-h tb-first', th.axis));
+    p.cats.forEach(c => g.appendChild(h('div', 'tb-c tb-h', c)));
+    if (sum) g.appendChild(h('div', 'tb-c tb-h tb-sum', '합계'));
+    g.appendChild(h('div', 'tb-c tb-v tb-first', `${VAL}(${UNIT})`));
+    const put = (x, cls) => { const c = h('div', 'tb-c tb-v' + (cls || '')); if (x.slot) c.appendChild(x.slot.el); else c.textContent = x.text; g.appendChild(c); return c; };
+    cells.forEach(x => put(x));
+    if (sum) put(sum, ' tb-sum');
+    box.appendChild(g);
+    return box;
+  }
+
+  /* ---------- 화면 나누기 · 풀이 박스 (큰 수 활동과 같은 틀) ---------- */
+  function cols(el) {
+    const c = h('div', 'th-cols'), left = h('div', 'th-visual'), right = h('div', 'th-answer-col');
+    c.appendChild(left); c.appendChild(right); el.appendChild(c);
+    return { left, right };
+  }
+  function stepsUI(right, head) {
+    const box = h('div', 'bn-steps');
+    if (head) box.appendChild(h('div', 'fs-head', head));
+    const qbox = h('div', 'bn-box');
+    box.appendChild(qbox);
+    right.appendChild(box);
+    const mk = (cls, parts, parent) => { const r = h('div', cls); parts.forEach(x => r.appendChild(typeof x === 'string' ? h('span', 'bn-lab', x) : x)); parent.appendChild(r); return r; };
+    return {
+      el: box,
+      row(parts) { return mk('bn-row', parts, qbox); },
+      final(parts) { return mk('bn-final', parts, box); },
+      noBox() { qbox.remove(); }
+    };
+  }
+  const sm = () => { const s = T.slot({ small: true, max: 3, label: '숫자 칸' }); s.el.classList.add('bn-sm'); return s; };
+  function helpEl(parent) { const e = h('div', 'step-help'); parent.appendChild(e); return e; }
+
+  // 단계 풀이 흐름 (마지막 단계 = 최종 답). direct: 최종 답만, 틀리면 ①②로
+  function runSteps(ctx, pad, steps, opts) {
+    const help = opts.help, ui = opts.ui;
+    let mode = opts.direct ? 'direct' : 'steps', cur = 0;
+    const last = steps[steps.length - 1];
+    steps.forEach(st => { st.wrongs = 0; });
+    const isEmpty = st => st.empty ? st.empty() : st.slots.some(s => s.value === '');
+    const markWrong = st => { if (st.onWrong) st.onWrong(); else st.slots.forEach(s => s.mark('wrong')); };
+    function focus() {
+      steps.forEach((st, i) => { st.box.classList.toggle('is-now', i === cur); st.box.classList.toggle('is-done', i < cur); (st.extra || []).forEach(e => e.classList.toggle('is-now', i === cur)); });
+      pad.setSlots(steps[cur].slots);
+      pad.el.classList.toggle('bn-pad-off', !steps[cur].slots.length);
+      if (steps[cur].onFocus) steps[cur].onFocus();
+    }
+    if (mode === 'steps') focus();
+    else { ui.el.classList.add('is-direct'); last.box.classList.add('is-now'); pad.setSlots(last.slots); pad.el.classList.toggle('bn-pad-off', !last.slots.length); if (last.onFocus) last.onFocus(); }
+    return function check() {
+      const st = mode === 'direct' ? last : steps[cur];
+      if (isEmpty(st)) { ctx.say(st.emptyMsg || '빈칸에 숫자를 써 보자', 'info'); return; }
+      if (st.ok()) {
+        st.slots.forEach(s => { s.mark('right'); s.lock(); });
+        if (st.onRight) st.onRight();
+        help.innerHTML = '';
+        if (mode === 'steps' && cur < steps.length - 1) { cur += 1; focus(); }
+        else { steps.forEach(x => { x.box.classList.remove('is-now'); x.box.classList.add('is-done'); }); if (opts.onDone) opts.onDone(); ctx.correct(opts.praise); }
+        return;
+      }
+      const why = st.why ? st.why() : '';
+      markWrong(st);
+      if (mode === 'direct' && steps.length > 1) {
+        ctx.wrong((why ? why + '. ' : '괜찮아, ') + '하나씩 같이 해 보자');
+        last.slots.forEach(s => s.clear());
+        if (last.reset) last.reset();
+        mode = 'steps'; cur = 0;
+        ui.el.classList.remove('is-direct'); last.box.classList.remove('is-now');
+        focus();
+        return;
+      }
+      st.wrongs += 1;
+      ctx.wrong(why || undefined);
+      if (st.wrongs >= 2) help.innerHTML = '도움: ' + st.help;
+      if (st.onWrongAfter) st.onWrongAfter(st.wrongs);
+      pad.setSlots(st.slots);
+    };
+  }
+
+  // 고르기 버튼 묶음
+  function picker(labels, isNow, cls) {
+    const wrap = h('div', cls || 'pick-col');
+    let chosen = null;
+    const btns = labels.map(t => {
+      const b = h('button', 'pick-btn', t); b.type = 'button';
+      b.addEventListener('click', () => {
+        if (b.disabled || !isNow()) return;
+        chosen = t;
+        btns.forEach(x => { x.classList.toggle('is-picked', x === b); x.classList.remove('is-wrong'); });
+      });
+      wrap.appendChild(b);
+      return b;
+    });
+    return {
+      el: wrap,
+      get chosen() { return chosen; },
+      wrong() { const b = btns.find(x => x.textContent === chosen); if (b) { b.classList.remove('is-picked'); b.classList.add('is-wrong'); } chosen = null; },
+      right(t) { const b = btns.find(x => x.textContent === t); if (b) { b.classList.remove('is-picked'); b.classList.add('is-right'); } btns.forEach(x => { x.disabled = true; }); },
+      reset() { chosen = null; btns.forEach(x => x.classList.remove('is-picked', 'is-wrong')); }
+    };
+  }
+
+  // 한 칸 크기 도움말: 0에서 5칸 가면 ○명
+  const cellHelp = p => `0에서 진한 선까지 5칸이 ${5 * p.scale}${UNIT} → 한 칸은 ${5 * p.scale} ÷ 5 = ${p.scale}${UNIT}`;
+  const cellWhy = (s, p) => (s.number === 5 * p.scale ? `그건 다섯 칸이야. 한 칸만 세어 보자` : s.number === 1 && p.scale !== 1 ? `0에서 ${5 * p.scale}까지 칸이 몇 개인지 세어 보자` : '');
+
+  /* ================= 1) 막대그래프 알기: 가로·세로·막대의 길이·한 칸 ================= */
+  function makeParts(level) {
+    const horiz = level === 1 ? false : level === 2 ? true : Math.random() < .5;
+    const p = base(level, { horiz, scale: level === 1 ? 1 : level === 2 ? pick([1, 2]) : pick([2, 5, 10]) });
+    const types = level === 1 ? ['x', 'y', 'len', 'title'] : level === 2 ? ['x', 'y', 'len', 'cell'] : ['x', 'y', 'cell', 'cell'];
+    p.type = pick(types);
+    return p;
+  }
+  function partsQuestion(el, ctx, p) {
+    const th = THEMES[p.th];
+    const { left, right } = cols(el);
+    const qText = {
+      x: '가로는 무엇을 나타낼까요?', y: '세로는 무엇을 나타낼까요?',
+      len: '막대의 길이는 무엇을 나타낼까요?', title: '이 막대그래프의 제목은 무엇일까요?',
+      cell: `눈금 한 칸은 몇 ${UNIT}을 나타낼까요?`
+    }[p.type];
+    left.appendChild(h('div', 'th-question bg-q', qText));
+    const g = graph(p, { noTitle: p.type === 'title' });
+    left.appendChild(g.el);
+    const ui = stepsUI(right, '');
+    ui.noBox();
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    let steps;
+    if (p.type === 'cell') {
+      const a = sm();
+      const fin = ui.final(['눈금 한 칸은', a.el, UNIT]);
+      steps = [{ box: fin, slots: [a], ok: () => a.number === p.scale, why: () => cellWhy(a, p), help: cellHelp(p) }];
+    } else {
+      // 가로: 세로 막대그래프면 항목, 가로 막대그래프면 학생 수
+      const xIsCat = !p.horiz;
+      let ans, opts, where;
+      if (p.type === 'x') { ans = xIsCat ? th.axis : VAL; where = 'bottom'; }
+      else if (p.type === 'y') { ans = xIsCat ? VAL : th.axis; where = 'left'; }
+      else if (p.type === 'len') { ans = VAL; where = p.horiz ? 'bottom' : 'left'; }
+      if (p.type === 'title') {
+        ans = th.title;
+        const others = shuffle(THEMES.filter(t => t.title !== th.title && t.axis !== th.axis)).slice(0, 2).map(t => t.title);
+        opts = shuffle([ans, ...others]);
+      } else {
+        const other = pick(THEMES.filter(t => t.axis !== th.axis)).axis;
+        opts = shuffle([th.axis, VAL, other]);
+      }
+      let fin;
+      const pk = picker(opts, () => fin.classList.contains('is-now'));
+      fin = ui.final([pk.el]);
+      const helpText = p.type === 'title' ? '제목은 막대그래프 위에 써 있어요'
+        : p.type === 'len' ? `막대가 길수록 ${VAL}가 많아요. 막대의 길이는 ${VAL}를 나타내요`
+        : `${p.type === 'x' ? '가로(아래쪽)' : '세로(왼쪽)'}에 써 있는 것을 보세요: ${ans === VAL ? '0, ' + 5 * p.scale + ', ' + 10 * p.scale + ' … 학생 수' : p.cats.slice(0, 2).join(', ') + ' … ' + th.axis}`;
+      steps = [{ box: fin, slots: [], empty: () => !pk.chosen, emptyMsg: '하나를 골라 보자', ok: () => pk.chosen === ans,
+        onWrong: () => pk.wrong(), onRight: () => pk.right(ans), reset: () => pk.reset(),
+        onWrongAfter: () => { if (where) g.highlight(where); },
+        why: () => '', help: helpText }];
+    }
+    right.appendChild(pad.el);
+    const check = runSteps(ctx, pad, steps, { help, ui, praise: '막대그래프를 잘 알았어!' });
+  }
+
+  /* ================= 2) 막대그래프 읽기 ================= */
+  function makeRead(level) {
+    const p = base(level, { n: level === 3 ? pick([4, 5]) : 4, horiz: level === 1 ? false : level === 2 ? Math.random() < .4 : Math.random() < .5 });
+    p.k = randInt(0, p.cats.length - 1);
+    // 묻는 막대는 진한 선(5칸)에 딱 맞지 않게
+    for (let t = 0; t < 50 && p.cells[p.k] % 5 === 0; t++) p.k = randInt(0, p.cats.length - 1);
+    return p;
+  }
+  function readQuestion(el, ctx, p) {
+    const cat = p.cats[p.k], c = p.cells[p.k], v = p.vals[p.k];
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question bg-q', `${jw(cat, '은', '는')} 몇 ${UNIT}일까요?`));
+    const g = graph(p, {});
+    left.appendChild(g.el);
+    const ui = stepsUI(right, '');
+    const a = sm(), b = sm(), f = sm();
+    const r1 = ui.row(['① 눈금 한 칸은', a.el, UNIT]);
+    const r2 = ui.row([`② ${cat} 막대는`, b.el, '칸']);
+    const fin = ui.final([jo(cat, '은', '는'), f.el, UNIT]);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const steps = [
+      { box: r1, slots: [a], ok: () => a.number === p.scale, why: () => cellWhy(a, p), help: cellHelp(p) },
+      { box: r2, slots: [b], ok: () => b.number === c, why: () => b.number === v && p.scale !== 1 ? `${v}${UNIT}이 아니라 <b>칸 수</b>를 세어 보자` : '',
+        help: `가까운 진한 선 ${Math.floor(c / 5) * 5}칸에서 ${c % 5}칸 더 → ${c}칸` },
+      { box: fin, slots: [f], ok: () => f.number === v,
+        why: () => f.number === c && p.scale !== 1 ? `한 칸이 ${p.scale}${UNIT}이야. ${c}칸이면?` : '',
+        help: p.scale === 1 ? `${c}칸 × 1${UNIT} = ${v}${UNIT}` : `${c}칸 × ${p.scale}${UNIT} = ${v}${UNIT} (${p.scale}씩 ${c}번 뛰어 세기)` }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '막대그래프를 잘 읽었어!' });
+  }
+
+  /* ================= 3) 가장 많은 것 · 차이 ================= */
+  function makeCompare(level) {
+    const type = level === 1 ? pick(['most', 'least', 'diff']) : pick(['most', 'least', 'diff', 'diff']);
+    const p = base(level, { n: 4, horiz: level === 1 ? false : Math.random() < .4 });
+    // 가장 많은/적은 것: 두 막대가 1~2칸 차이로 비슷하게
+    if (type !== 'diff') {
+      for (let t = 0; t < 200; t++) {
+        const s = p.cells.slice().sort((x, y) => x - y);
+        const gap = type === 'most' ? s[3] - s[2] : s[1] - s[0];
+        if (gap <= 2) break;
+        p.cells = genCells(4, p.N, { lo: 2, hi: p.scale === 10 ? 9 : p.N - 1 });
+      }
+      p.vals = p.cells.map(c => c * p.scale);
+    }
+    p.type = type;
+    const idx = [0, 1, 2, 3];
+    if (type === 'diff') {
+      const [i, j] = shuffle(idx).slice(0, 2);
+      p.a = p.cells[i] > p.cells[j] ? i : j; p.b = p.a === i ? j : i;
+    }
+    return p;
+  }
+  function compareQuestion(el, ctx, p) {
+    const th = THEMES[p.th];
+    const { left, right } = cols(el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    let steps, ui, help, qText;
+    if (p.type === 'diff') {
+      const A = p.cats[p.a], B = p.cats[p.b], va = p.vals[p.a], vb = p.vals[p.b];
+      qText = `${jw(A, '은', '는')} <span class="hi">${B}</span>보다 몇 ${UNIT} 더 많을까요?`;
+      ui = stepsUI(right, '');
+      const a = sm(), b = sm(), f = sm();
+      const r1 = ui.row([`① ${jo(A, '은', '는')}`, a.el, UNIT]);
+      const r2 = ui.row([`② ${jo(B, '은', '는')}`, b.el, UNIT]);
+      const fin = ui.final([`${jo(A, '은', '는')} ${B}보다`, f.el, `${UNIT} 더 많아요`]);
+      fin.style.flexWrap = 'nowrap';
+      help = helpEl(ui.el);
+      const cA = p.cells[p.a], cB = p.cells[p.b];
+      steps = [
+        { box: r1, slots: [a], ok: () => a.number === va, why: () => a.number === cA && p.scale !== 1 ? `${cA}칸이야. 한 칸은 ${p.scale}${UNIT}` : '', help: `${A} 막대는 ${cA}칸 × ${p.scale}${UNIT} = ${va}${UNIT}` },
+        { box: r2, slots: [b], ok: () => b.number === vb, why: () => b.number === cB && p.scale !== 1 ? `${cB}칸이야. 한 칸은 ${p.scale}${UNIT}` : '', help: `${B} 막대는 ${cB}칸 × ${p.scale}${UNIT} = ${vb}${UNIT}` },
+        { box: fin, slots: [f], ok: () => f.number === va - vb,
+          why: () => f.number === cA - cB && p.scale !== 1 ? `${cA - cB}칸 차이야. 한 칸은 ${p.scale}${UNIT}` : f.number === va + vb ? '더하지 말고 <b>빼서</b> 차이를 구해 보자' : '',
+          help: `${va} − ${vb} = ${va - vb} (막대가 ${cA - cB}칸 차이 × ${p.scale}${UNIT})` }
+      ];
+    } else {
+      const most = p.type === 'most';
+      const k = p.cells.indexOf(most ? Math.max(...p.cells) : Math.min(...p.cells));
+      const ans = p.cats[k];
+      qText = `가장 ${most ? '많은' : '적은'} 학생이 ${th.like} ${jw(th.axis, '은', '는')}?`;
+      ui = stepsUI(right, '');
+      let r1;
+      const pk = picker(p.cats, () => r1.classList.contains('is-now'), 'pick-grid');
+      r1 = ui.row([`① 막대가 가장 ${p.horiz ? (most ? '긴' : '짧은') : (most ? '높은' : '낮은')} 것`, pk.el]);
+      r1.style.flexDirection = 'column';
+      const f = sm();
+      const fin = ui.final(['② 그 학생은 몇 명?', f.el, UNIT]);
+      help = helpEl(ui.el);
+      steps = [
+        { box: r1, slots: [], empty: () => !pk.chosen, emptyMsg: '하나를 골라 보자', ok: () => pk.chosen === ans,
+          onWrong: () => pk.wrong(), onRight: () => pk.right(ans), reset: () => pk.reset(), why: () => '',
+          help: `막대의 길이를 비교해요. ${most ? '가장 긴' : '가장 짧은'} 막대는 ${ans}` },
+        { box: fin, slots: [f], ok: () => f.number === p.vals[k], why: () => f.number === p.cells[k] && p.scale !== 1 ? `${p.cells[k]}칸이야. 한 칸은 ${p.scale}${UNIT}` : '',
+          help: `${ans} 막대는 ${p.cells[k]}칸 × ${p.scale}${UNIT} = ${p.vals[k]}${UNIT}` }
+      ];
+    }
+    left.appendChild(h('div', 'th-question bg-q', qText));
+    left.appendChild(graph(p, {}).el);
+    right.appendChild(pad.el);
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3 && p.type === 'diff', praise: p.type === 'diff' ? '차이를 잘 구했어!' : '막대 길이를 잘 비교했어!' });
+  }
+
+  /* ================= 4) 막대그래프 그리기 ================= */
+  function makeDraw(level) {
+    const horiz = level === 3;
+    const scale = level === 1 ? 1 : level === 2 ? 2 : pick([2, 5]);
+    const p = base(level, { horiz, scale, lo: 2 });
+    p.k = randInt(0, 3);
+    for (let t = 0; t < 50 && p.cells[p.k] % 5 === 0; t++) { p.cells = genCells(4, p.N, { lo: 2, hi: p.N - 1 }); }
+    p.vals = p.cells.map(c => c * p.scale);
+    return p;
+  }
+  function drawQuestion(el, ctx, p) {
+    const cat = p.cats[p.k], c = p.cells[p.k], v = p.vals[p.k];
+    const { left, right } = cols(el);
+    const sum = p.vals.reduce((x, y) => x + y, 0);
+    left.appendChild(h('div', 'th-question bg-q', `표를 보고 ${jw(cat, '을', '를')} ${p.horiz ? '가로' : '세로'} 막대로 그려요`));
+    left.appendChild(table(p, p.vals.map(x => ({ text: String(x) })), { text: String(sum) }));
+    const g = graph(p, { target: p.k, drawFrom0: true, noTitle: true });
+    left.appendChild(g.el);
+    const ui = stepsUI(right, '');
+    const a = sm(), b = sm();
+    const r1 = ui.row(['① 눈금 한 칸은', a.el, UNIT]);
+    const r2 = ui.row([`② ${cat} ${v}${UNIT}은`, b.el, '칸']);
+    const btns = h('div', 'draw-btns');
+    const up = h('button', 'pick-btn', p.horiz ? '▶ 한 칸' : '▲ 한 칸'), dn = h('button', 'pick-btn', p.horiz ? '◀ 한 칸' : '▼ 한 칸');
+    up.type = dn.type = 'button';
+    up.addEventListener('click', () => { if (!g.locked) g.setBar(p.k, g.cells[p.k] + 1); });
+    dn.addEventListener('click', () => { if (!g.locked) g.setBar(p.k, g.cells[p.k] - 1); });
+    btns.appendChild(dn); btns.appendChild(up);
+    const fin = ui.final([`그래프를 눌러 ${cat} 막대를 그려요`, btns]);
+    fin.style.flexDirection = 'column';
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    g.enableDraw(p.k);
+    const steps = [
+      { box: r1, slots: [a], ok: () => a.number === p.scale, why: () => cellWhy(a, p), help: cellHelp(p) },
+      { box: r2, slots: [b], ok: () => b.number === c, why: () => b.number === v && p.scale !== 1 ? `한 칸이 ${p.scale}${UNIT}이야. ${v}${UNIT}은 몇 칸일까?` : '',
+        help: p.scale === 1 ? `한 칸이 1${UNIT}이니까 ${v}칸` : `${v} ÷ ${p.scale} = ${c}칸 (${p.scale}씩 ${c}번)` },
+      { box: fin, slots: [], empty: () => !g.cells[p.k], emptyMsg: `${cat} 칸을 눌러 막대를 그려 보자`, ok: () => g.cells[p.k] === c,
+        onWrong: () => {}, why: () => {
+          const k = g.cells[p.k];
+          if (k === v && p.scale !== 1) return `지금 막대는 ${k}칸 = ${k * p.scale}${UNIT}야. 한 칸이 ${p.scale}${UNIT}이니까 ${c}칸만 그려요`;
+          return `지금 막대는 ${k}칸 = ${k * p.scale}${UNIT}야. ${v}${UNIT}이 되게 그려 보자`;
+        },
+        reset: () => g.setBar(p.k, 0),
+        help: `${p.horiz ? '0에서 오른쪽으로' : '0에서 위로'} ${c}칸까지 막대를 그려요` }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '막대그래프를 잘 그렸어!', onDone: () => { g.locked = true; btns.style.visibility = 'hidden'; } });
+  }
+
+  /* ================= 5) 표 완성하기 ================= */
+  function makeTable(level) {
+    if (level < 3) {
+      const p = base(level, { n: 4, horiz: level === 2 && Math.random() < .4, maxSumCells: level === 1 ? 40 : 45 });
+      p.blank = level === 1 ? shuffle([0, 1, 2, 3]).slice(0, 2).sort() : [0, 1, 2, 3];
+      return p;
+    }
+    // 3단계: 막대 하나가 지워짐 → 합계에서 나머지를 빼서 구함 (합계 170 이하)
+    const scale = pick([5, 10]);
+    const p = base(level, { n: 4, scale, horiz: Math.random() < .4, maxSumCells: scale === 10 ? 17 : 30, lo: scale === 10 ? 1 : 2 });
+    p.hide = randInt(0, 3);
+    return p;
+  }
+  function tableQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const sum = p.vals.reduce((x, y) => x + y, 0);
+    const help = () => helpEl(ui.el);
+    let ui, steps, hp, reveal = null;
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    if (p.hide == null) {
+      left.appendChild(h('div', 'th-question bg-q', '막대그래프를 보고 표를 완성해요'));
+      const slots = {};
+      p.blank.forEach(i => { slots[i] = T.slot({ small: true, max: 3, label: p.cats[i] + ' 칸' }); });
+      const sumSlot = T.slot({ small: true, max: 3, label: '합계 칸' });
+      // 표를 위에 (아래 왼쪽은 개구리 자리), 그래프 제목은 표 제목과 같아서 뺌
+      left.appendChild(table(p, p.vals.map((x, i) => slots[i] ? { slot: slots[i] } : { text: String(x) }), { slot: sumSlot }));
+      left.appendChild(graph(p, { noTitle: true }).el);
+      ui = stepsUI(right, '');
+      const list = p.blank.map(i => slots[i]);
+      const r1 = ui.row([`① 그래프를 읽어 표의 빈칸 ${list.length}개를 채워요`]);
+      const fin = ui.final(['② 합계를 구해 표에 써요']);
+      hp = help();
+      const wrongCells = () => p.blank.filter(i => slots[i].number !== p.vals[i]);
+      steps = [
+        { box: r1, slots: list, ok: () => !wrongCells().length,
+          onWrong: () => wrongCells().forEach(i => slots[i].mark('wrong')),
+          why: () => { const i = wrongCells()[0]; return i != null && slots[i].number === p.cells[i] && p.scale !== 1 ? `${p.cats[i]} 막대는 ${p.cells[i]}칸이야. 한 칸은 ${p.scale}${UNIT}` : ''; },
+          help: `눈금 한 칸은 ${p.scale}${UNIT}. ` + p.blank.map(i => `${p.cats[i]} ${p.cells[i]}칸 → ${p.vals[i]}${UNIT}`).join(', ') },
+        { box: fin, slots: [sumSlot], ok: () => sumSlot.number === sum, why: () => '',
+          help: `${p.vals.join(' + ')} = ${sum}` }
+      ];
+    } else {
+      const k = p.hide, cat = p.cats[k], v = p.vals[k];
+      const rest = sum - v;
+      left.appendChild(h('div', 'th-question bg-q', `${jw(cat, '은', '는')} 몇 ${UNIT}일까요?`));
+      const ks = T.slot({ small: true, max: 3, label: cat + ' 칸' });
+      left.appendChild(table(p, p.vals.map((x, i) => i === k ? { slot: ks } : { text: String(x) }), { text: String(sum) }));
+      const hopts = { hide: k, noTitle: true };
+      const g = graph(p, hopts);
+      left.appendChild(g.el);
+      reveal = () => { hopts.hide = null; g.setBar(k, p.cells[k]); };
+      ui = stepsUI(right, `합계는 ${sum}${UNIT}이에요`);
+      const a = sm();
+      const others = p.cats.filter((_, i) => i !== k);
+      const r1 = ui.row([`① ${cat} 말고 셋은 모두`, a.el, UNIT]);
+      const fin = ui.final([`② 표의 ${cat} 칸에 써요`]);
+      hp = help();
+      steps = [
+        { box: r1, slots: [a], ok: () => a.number === rest, why: () => a.number === sum ? `${jo(cat, '은', '는')} 빼고 나머지 셋만 더해 보자` : '',
+          help: others.map(c => `${c} ${p.vals[p.cats.indexOf(c)]}`).join(' + ') + ` = ${rest}` },
+        { box: fin, slots: [ks], ok: () => ks.number === v, why: () => ks.number === sum + rest ? '합계에서 <b>빼서</b> 구해 보자' : '',
+          help: `${sum} − ${rest} = ${v}` }
+      ];
+    }
+    right.appendChild(pad.el);
+    const check = runSteps(ctx, pad, steps, { help: hp, ui, praise: '표를 잘 완성했어!', onDone: () => reveal && reveal() });
+  }
+
+  /* ---------- 설명 화면 ---------- */
+  function intro(el) {
+    const box = h('div', 'intro-ex');
+    const ex = { th: 1, cats: ['수학', '영어', '미술', '음악'], scale: 1, N: 15, cells: [10, 4, 6, 8], vals: [10, 4, 6, 8], horiz: false };
+    const text = h('div');
+    let g;
+    if (MODE === 'parts') {
+      g = graph(ex, {});
+      text.innerHTML = `<ol class="intro-steps"><li>조사한 수를 <b>막대 모양</b>으로 나타낸 그래프를 막대그래프라고 해요</li>
+        <li>이 그래프에서 가로는 <b>과목</b>, 세로는 <b>학생 수</b>를 나타내요</li>
+        <li>막대의 길이는 학생 수예요. 눈금 0에서 5까지 5칸 → 한 칸은 <b>1명</b></li>
+        <li>가로와 세로를 바꾸어 <b>가로 막대</b>로도 그려요</li></ol>`;
+    } else if (MODE === 'read') {
+      const e2 = Object.assign({}, ex, { scale: 2, N: 20, cells: [9, 4, 13, 7], vals: [18, 8, 26, 14] });
+      g = graph(e2, {});
+      text.innerHTML = `<ol class="intro-steps"><li><b>눈금 한 칸</b>이 몇 명인지 봐요: 0에서 10까지 5칸 → 한 칸은 2명</li>
+        <li>막대가 몇 칸인지 세어요: 영어는 4칸</li><li>4칸 × 2명 = <b>8명</b></li></ol>`;
+    } else if (MODE === 'compare') {
+      g = graph(ex, {});
+      text.innerHTML = `<ol class="intro-steps"><li>막대가 <b>가장 긴</b> 것이 가장 많아요: 수학</li>
+        <li>막대가 <b>가장 짧은</b> 것이 가장 적어요: 영어</li>
+        <li>수학은 영어보다 몇 명 더 많을까? 10 − 4 = <b>6명</b></li></ol>`;
+    } else if (MODE === 'draw') {
+      g = graph(ex, { target: 3, drawFrom0: true, noTitle: true });
+      g.setBar(3, 8);
+      text.innerHTML = `<ol class="intro-steps"><li>눈금 한 칸이 몇 명인지 봐요</li>
+        <li>표의 수가 몇 칸인지 구해요: 음악 8명 → 8칸</li>
+        <li>그래프의 칸을 누르거나 ▲▼ 버튼으로 막대를 그려요</li></ol>`;
+    } else {
+      g = graph(ex, {});
+      text.innerHTML = `<ol class="intro-steps"><li>막대가 몇 칸인지 세어 표에 써요: 수학 10, 영어 4, 미술 6, 음악 8</li>
+        <li>합계는 모두 더해요: 10 + 4 + 6 + 8 = <b>28</b></li>
+        <li>막대가 지워졌으면 <b>합계에서 나머지를 빼요</b></li></ol>`;
+    }
+    box.appendChild(g.el); box.appendChild(text);
+    el.appendChild(box);
+  }
+
+  const META = {
+    parts: { title: '막대그래프 알기', emoji: '📊', sub: '가로, 세로, 막대의 길이, 눈금 한 칸을 알아봐요', id: 'bar-parts',
+      levels: [
+        { name: '세로 막대', desc: '가로와 세로는 무엇? 막대의 길이는? 제목은?' },
+        { name: '가로 막대', desc: '가로와 세로를 바꾼 그래프. 눈금 한 칸은 1명, 2명.' },
+        { name: '섞어서', desc: '눈금 한 칸이 2명, 5명, 10명인 그래프도.' }
+      ] },
+    read: { title: '막대그래프 읽기', emoji: '🔍', sub: '눈금 한 칸과 칸 수로 막대가 나타내는 수를 읽어요', id: 'bar-read',
+      levels: [
+        { name: '한 칸 1명', desc: '세로 막대. 한 칸, 칸 수, 학생 수 차근차근.' },
+        { name: '한 칸 2명', desc: '가로 막대도 나와요. 차근차근.' },
+        { name: '한 칸 5명 · 10명, 바로 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    compare: { title: '막대 비교하기', emoji: '🏆', sub: '막대의 길이를 비교하고 몇 명 더 많은지 구해요', id: 'bar-compare',
+      levels: [
+        { name: '한 칸 1명', desc: '가장 많은 것, 가장 적은 것, 차이.' },
+        { name: '한 칸 2명', desc: '가로 막대도 나와요.' },
+        { name: '한 칸 5명 · 10명', desc: '차이는 답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    draw: { title: '막대그래프 그리기', emoji: '✏️', sub: '표를 보고 막대를 알맞은 칸까지 그려요', id: 'bar-draw',
+      levels: [
+        { name: '한 칸 1명', desc: '세로 막대. 몇 칸인지 구하고 그려요.' },
+        { name: '한 칸 2명', desc: '세로 막대. 18명은 9칸.' },
+        { name: '가로 막대, 바로 그리기', desc: '한 칸 2명·5명. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    table: { title: '표 완성하기', emoji: '📋', sub: '막대그래프를 보고 표의 빈칸과 합계를 채워요', id: 'bar-table',
+      levels: [
+        { name: '빈칸 두 개', desc: '한 칸 1명. 빈칸 두 개와 합계.' },
+        { name: '빈칸 모두', desc: '한 칸 2명. 네 칸과 합계를 모두 써요.' },
+        { name: '지워진 막대', desc: '한 칸 5명·10명. 합계에서 빼서 구해요 (합계 170 이하).' }
+      ] }
+  }[MODE];
+
+  document.title = META.title;
+  T.activity({
+    id: META.id,
+    title: META.title,
+    emoji: META.emoji,
+    accent: '#1a6fa8',
+    accentSoft: '#e8f4ff',
+    oneLineTop: true,
+    toast: true,
+    subtitle: META.sub,
+    levels: META.levels,
+    intro,
+    question(el, ctx) {
+      const make = { parts: makeParts, read: makeRead, compare: makeCompare, draw: makeDraw, table: makeTable }[MODE];
+      const p = ctx.review || make(ctx.level);
+      ctx.setData(p);
+      window.__bg = p;
+      ({ parts: partsQuestion, read: readQuestion, compare: compareQuestion, draw: drawQuestion, table: tableQuestion })[MODE](el, ctx, p);
+    }
+  });
+  window.__bgTest = { makeParts, makeRead, makeCompare, makeDraw, makeTable, genCells };
+})();
+</script>
+</body>
+</html>
