@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>큰 수</title>
+<link rel="stylesheet" href="../../shared/tamheom.css?v=23" />
+<style>
+  .bn-q { font-size: 1.85rem; white-space: nowrap; text-align: center; margin: 6px 0 12px; }
+  .bn-pic { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+  .bn-note { font-size: 1.15rem; color: var(--ink-soft); text-align: center; }
+  .bn-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .bn-svg text { font-family: inherit; font-weight: 800; }
+
+  /* 큰 수 보여 주기: 네 자리씩 색 (일 · 만 · 억 · 조) */
+  :root { --g0: #fde9cc; --g0b: #e9a24a; --g1: #dcf1d2; --g1b: #6fb35a; --g2: #fadbe6; --g2b: #d9789b; --g3: #d9e8fb; --g3b: #5f93d6; }
+  .bn-big { font-size: 2.9rem; font-weight: 900; letter-spacing: .04em; font-variant-numeric: tabular-nums; display: inline-flex; gap: 6px; align-items: flex-start; white-space: nowrap; }
+  .bn-grp { display: inline-flex; flex-direction: column; align-items: center; border-radius: 12px; padding: 2px 6px 0; border: 2px solid transparent; }
+  .bn-grp .bn-u { font-size: 1.05rem; font-weight: 800; letter-spacing: 0; line-height: 1.4; }
+  .bn-grp.g0 { background: var(--g0); border-color: var(--g0b); } .bn-grp.g0 .bn-u { color: #a3620f; }
+  .bn-grp.g1 { background: var(--g1); border-color: var(--g1b); } .bn-grp.g1 .bn-u { color: #3a7d2c; }
+  .bn-grp.g2 { background: var(--g2); border-color: var(--g2b); } .bn-grp.g2 .bn-u { color: #a43c66; }
+  .bn-grp.g3 { background: var(--g3); border-color: var(--g3b); } .bn-grp.g3 .bn-u { color: #2c5fa5; }
+  .bn-hi { color: #e0603a; text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; }
+  .bn-mixed { font-size: 2.6rem; font-weight: 900; white-space: nowrap; }
+  .bn-read { font-size: 2rem; font-weight: 900; text-align: center; line-height: 1.4; max-width: 640px; }
+
+  /* 자리 표 */
+  .bn-table { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+  .bn-table th { font-size: .95rem; font-weight: 800; padding: 4px 2px; border-radius: 6px; min-width: 34px; }
+  .bn-table td { font-size: 1.6rem; font-weight: 900; text-align: center; padding: 2px 4px; border-radius: 6px; background: #fbfdfb; border: 2px solid var(--line); }
+  .bn-table .rl { font-size: 1.2rem; background: none; border: none; padding-right: 8px; }
+  .bn-table .c0 { background: var(--g0); } .bn-table .c1 { background: var(--g1); } .bn-table .c2 { background: var(--g2); } .bn-table .c3 { background: var(--g3); }
+  .bn-table td.bn-hicell { border-color: #e0603a; color: #e0603a; }
+  .bn-table td.bn-diff { border-color: #2f5fb3; box-shadow: 0 0 0 3px #cfe0fb; }
+
+  /* 개수 카드 (10000이 3개, ...) */
+  .bn-card { background: #fff8e1; border: 3px dashed #f0c35a; border-radius: 18px; padding: 10px 26px; font-size: 1.9rem; font-weight: 800; line-height: 1.5; text-align: center; }
+  .bn-card .c-line { white-space: nowrap; }
+
+  /* 수직선 · 묶음 · 돈 */
+  .bn-tiles { display: grid; gap: 8px; justify-content: center; }
+  .bn-tile { background: #d9e8fb; border: 2px solid #5f93d6; border-radius: 8px; font-weight: 900; text-align: center; color: #2c5fa5; }
+  .bn-tile.t1000 { width: 88px; height: 58px; font-size: 1.35rem; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .bn-tile.t1000 small { font-size: .8rem; font-weight: 800; color: #4b6fa0; }
+  .bn-tile.t100 { width: 40px; height: 24px; font-size: .8rem; line-height: 20px; background: #dcf1d2; border-color: #6fb35a; color: #3a7d2c; border-radius: 5px; }
+  .bn-money { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; max-width: 640px; }
+  .bn-bill { width: 92px; height: 50px; border-radius: 8px; background: #dcefe0; border: 3px solid #4f9b6a; color: #2b6b42; font-weight: 900; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; }
+  .bn-coin { width: 58px; height: 58px; border-radius: 50%; background: #fff1dc; border: 3px solid #d79a3c; color: #9a5d06; font-weight: 900; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+  .bn-coin.c10 { width: 48px; height: 48px; font-size: 1.05rem; background: #fde4d6; border-color: #d9875a; }
+  .bn-times { font-size: 1.6rem; font-weight: 900; }
+  .bn-q-mark { border: 3px dashed #e0603a; color: #e0603a; background: #fff6f2; }
+  .bn-money-row { display: flex; align-items: center; gap: 10px; }
+
+  /* 뛰어 세기 */
+  .bn-chain { display: flex; align-items: center; gap: 0; flex-wrap: nowrap; }
+  .bn-chip { min-width: 112px; height: 66px; padding: 0 12px; border-radius: 33px; background: #eef6ef; border: 3px solid #7fb88a; font-size: 1.55rem; font-weight: 900; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bn-chip.is-blank { background: #fff6f2; border: 3px dashed #e0603a; color: #e0603a; font-size: 1.8rem; }
+  .bn-link { width: 16px; height: 4px; background: #7fb88a; flex: none; }
+  .bn-chain.two-rows { display: grid; grid-template-columns: repeat(3, auto); gap: 14px 12px; justify-content: center; }
+  .bn-chain.two-rows .bn-link { display: none; }
+
+  /* 풀이: 위 ①② 박스, 아래 최종 답 */
+  .bn-steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .bn-steps .fs-head { margin-bottom: 0; }
+  .bn-box { border: 2px solid var(--line); border-radius: 16px; padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; }
+  .bn-row, .bn-final { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 2px solid transparent; opacity: .45; flex-wrap: wrap; }
+  .bn-row.is-now, .bn-final.is-now { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+  .bn-row.is-done, .bn-final.is-done { opacity: 1; }
+  .bn-steps.is-direct .bn-box { display: none; }
+  .bn-lab { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+  .bn-final .bn-lab { font-size: 1.35rem; }
+  .bn-in { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .bn-in .th-slot-sm { height: 60px; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+  .bn-in .bn-g { width: 92px; }
+  .bn-in .bn-g.first { width: 80px; }
+  .bn-in .bn-long { padding: 0 8px; letter-spacing: .02em; }
+  .bn-in .bn-u { font-size: 1.5rem; font-weight: 900; }
+  .bn-sm4.th-slot-sm { width: 86px; height: 60px; font-size: 1.8rem; }
+  .bn-sm2.th-slot-sm { width: 64px; height: 60px; font-size: 1.8rem; }
+  .bn-final .bn-pair { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .bn-final .bn-pair > div { display: flex; align-items: center; gap: 8px; }
+  .bn-tag { display: inline-flex; width: 40px; height: 40px; border-radius: 50%; background: #fff6f2; border: 3px solid #e0603a; color: #e0603a; font-weight: 900; font-size: 1.25rem; align-items: center; justify-content: center; flex: none; }
+
+  /* 고르기 (읽기 · 크기 비교) */
+  .pick-btn { min-height: 66px; min-width: 86px; border-radius: 16px; border: 3px solid var(--line); background: #fff; font-size: 1.45rem; font-weight: 900; color: var(--ink); cursor: pointer; padding: 6px 14px; line-height: 1.35; }
+  .pick-btn.is-picked { border-color: var(--accent); background: var(--accent-soft); }
+  .pick-btn.is-right { border-color: #2e9d4f; background: #d9f2df; }
+  .pick-btn.is-wrong { border-color: #b8741f; background: #fdf0e3; }
+  .pick-btn:disabled { cursor: default; }
+  .r-side { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .r-btns { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 520px; }
+  .r-btns .pick-btn { width: 100%; font-size: 1.5rem; text-align: center; }
+  .r-btns .pick-btn .bn-plain { font-variant-numeric: tabular-nums; letter-spacing: .03em; font-size: 1.7rem; }
+  .r-side .th-check { width: 360px; height: 80px; font-size: 1.8rem; }
+  .r-help { font-size: 1.15rem; color: var(--retry); text-align: center; min-height: 1.5em; max-width: 470px; }
+  .sign-row { display: flex; align-items: center; gap: 10px; }
+  .sign-row .pick-btn { width: 78px; min-width: 0; height: 72px; font-size: 2.3rem; padding: 0; }
+  .cmp { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .cmp > div { display: flex; align-items: center; gap: 14px; }
+  .cmp .bn-tag { width: 50px; height: 50px; font-size: 1.5rem; border-color: #2f5fb3; color: #2f5fb3; background: #eaf0fb; }
+
+  /* 숫자를 쓸 칸이 없을 때(고르기 단계) 숫자 키는 연하게 */
+  .bn-pad-off .th-key:not(.th-key-check) { opacity: .35; pointer-events: none; }
+  .th-play .th-cols { grid-template-columns: minmax(0, 1.3fr) minmax(470px, 1fr); }
+  .th-answer-col .th-bottom-play { display: none; }
+  .intro-ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  .intro-steps { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 1.15rem; }
+  .intro-ex .bn-big { font-size: 2rem; }
+
+  /* 아이폰 세로 */
+  .th-narrow .bn-q { font-size: 1.35rem; white-space: normal; }
+  .th-narrow .bn-big { font-size: 1.7rem; gap: 3px; }
+  .th-narrow .bn-grp { padding: 1px 3px 0; }
+  .th-narrow .bn-grp .bn-u { font-size: .85rem; }
+  .th-narrow .bn-mixed { font-size: 1.7rem; }
+  .th-narrow .bn-read { font-size: 1.4rem; }
+  .th-narrow .bn-card { font-size: 1.3rem; padding: 8px 14px; }
+  .th-narrow .bn-table th { font-size: .7rem; min-width: 0; }
+  .th-narrow .bn-table td { font-size: 1.05rem; padding: 1px 2px; }
+  .th-narrow .bn-chip { min-width: 0; height: 52px; font-size: 1.15rem; padding: 0 10px; }
+  .th-narrow .bn-chain { display: grid; grid-template-columns: repeat(3, auto); gap: 10px 8px; justify-content: center; }
+  .th-narrow .bn-chain .bn-link { display: none; }
+  .th-narrow .bn-in .bn-g { width: 66px; } .th-narrow .bn-in .bn-g.first { width: 60px; }
+  .th-narrow .bn-in .th-slot-sm { height: 52px; font-size: 1.35rem; }
+  .th-narrow .bn-in .bn-u { font-size: 1.15rem; }
+  .th-narrow .bn-lab { font-size: 1.1rem; white-space: normal; text-align: center; }
+  .th-narrow .r-btns .pick-btn { font-size: 1.15rem; }
+  .th-narrow .r-side .th-check { width: min(300px, 100%); height: 68px; font-size: 1.5rem; }
+  .th-narrow .sign-row .pick-btn { width: 64px; height: 60px; font-size: 1.9rem; }
+  .th-narrow .bn-tile.t1000 { width: 62px; height: 46px; font-size: 1rem; }
+  .th-narrow .bn-tile.t100 { width: 28px; height: 18px; font-size: .55rem; line-height: 15px; }
+  .th-narrow .bn-bill { width: 70px; height: 40px; font-size: .95rem; }
+  .th-narrow .intro-ex { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<script src="../../shared/tamheom.js?v=23"></script>
+<script>
+(function () {
+  const T = Tamheom;
+  const { randInt, pick, h } = T;
+  const MODE = ({ man: 'man', place: 'place', read: 'read', skip: 'skip', compare: 'compare' })[new URLSearchParams(location.search).get('t')] || 'man';
+
+  /* ---------- 큰 수 도우미 (수는 숫자 문자열로 다룸: 16자리까지) ---------- */
+  const UNITS = ['', '만', '억', '조'];
+  const GNAME = ['일', '만', '억', '조'];
+  const PLACE = ['일', '십', '백', '천', '만', '십만', '백만', '천만', '억', '십억', '백억', '천억', '조', '십조', '백조', '천조'];
+  const NUMK = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  const trim0 = s => s.replace(/^0+/, '') || '0';
+  // 뒤에서부터 네 자리씩: '5381000000000000' → ['5381','0000','0000','0000']
+  function groupsOf(s) { const out = []; for (let i = s.length; i > 0; i -= 4) out.unshift(s.slice(Math.max(0, i - 4), i)); return out; }
+  function read4(g) {
+    const d = g.padStart(4, '0'), names = ['천', '백', '십', ''];
+    let r = '';
+    for (let i = 0; i < 4; i++) { const n = +d[i]; if (!n) continue; r += (i < 3 && n === 1 ? '' : NUMK[n]) + names[i]; }
+    return r;
+  }
+  // 한글로 읽기: 70621740000 → 칠백육억 이천백칠십사만
+  function readKo(s) {
+    const gs = groupsOf(trim0(s)), parts = [];
+    gs.forEach((g, i) => {
+      const u = UNITS[gs.length - 1 - i];
+      let r = read4(g);
+      if (!r) return;
+      if (r === '일' && u === '만') r = '';
+      parts.push(r + u);
+    });
+    return parts.join(' ') || '영';
+  }
+  // 만·억·조를 섞어 쓰기: 5743210000 → 57억 4321만
+  function mixed(s) {
+    const gs = groupsOf(trim0(s)), parts = [];
+    gs.forEach((g, i) => { const v = trim0(g); if (v !== '0') parts.push(v + UNITS[gs.length - 1 - i]); });
+    return parts.join(' ') || '0';
+  }
+  // 숫자 문자열 만들기: 맨 앞은 0이 아님, 앞 sig 자리만 숫자(0도 가끔), 나머지는 0
+  function genNum(len, sig) {
+    sig = Math.min(len, sig || len);
+    let s = String(randInt(1, 9));
+    for (let i = 1; i < len; i++) s += i < sig ? (Math.random() < 0.25 ? '0' : String(randInt(1, 9))) : '0';
+    return s;
+  }
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // 큰 수를 보여 줌. colored: 네 자리씩 색과 단위(조·억·만·일), hi: 강조할 자리(앞에서부터 번호)
+  function numHTML(s, colored, hi) {
+    if (!colored) {
+      const t = hi == null ? s : s.slice(0, hi) + `<span class="bn-hi">${s[hi]}</span>` + s.slice(hi + 1);
+      return `<span class="bn-big">${t}</span>`;
+    }
+    const gs = groupsOf(s);
+    let pos = 0;
+    return '<span class="bn-big">' + gs.map((g, i) => {
+      const k = gs.length - 1 - i;
+      let t = '';
+      for (const ch of g) { t += pos === hi ? `<span class="bn-hi">${ch}</span>` : ch; pos++; }
+      return `<span class="bn-grp g${k}"><span>${t}</span><span class="bn-u">${GNAME[k]}</span></span>`;
+    }).join('') + '</span>';
+  }
+  // 자리 표: rows = [{ label, s }], 오른쪽 끝을 맞춤
+  function placeTable(rows, opts) {
+    opts = opts || {};
+    const L = Math.max(...rows.map(r => r.s.length));
+    const t = h('table', 'bn-table');
+    let head = '<tr>' + (rows.some(r => r.label) ? '<th></th>' : '');
+    for (let p = L - 1; p >= 0; p--) head += `<th class="c${Math.floor(p / 4)}">${PLACE[p]}</th>`;
+    head += '</tr>';
+    let body = '';
+    rows.forEach((r, ri) => {
+      body += '<tr>' + (r.label ? `<td class="rl">${r.label}</td>` : '');
+      for (let p = L - 1; p >= 0; p--) {
+        const idx = r.s.length - 1 - p;
+        const ch = idx >= 0 ? r.s[idx] : '';
+        let cls = '';
+        if (opts.hi != null && ri === 0 && idx === opts.hi) cls = 'bn-hicell';
+        if (opts.diff != null && p === opts.diff) cls = 'bn-diff';
+        body += `<td class="${cls}">${ch}</td>`;
+      }
+      body += '</tr>';
+    });
+    t.innerHTML = head + body;
+    return t;
+  }
+
+  // 1·2단계: 네 자리씩 나눈 칸 [ ]조 [    ]억 [    ]만 [    ], 3단계: 한 칸에 숫자 전부
+  const groupedFor = level => level < 3;
+
+  // 큰 수 답 칸
+  function bigInput(ans, grouped) {
+    const wrap = h('div', 'bn-in');
+    const slots = [];
+    if (grouped) {
+      const gs = groupsOf(ans);
+      gs.forEach((g, i) => {
+        const k = gs.length - 1 - i;
+        const s = T.slot({ small: true, max: i === 0 ? g.length : 4, label: (GNAME[k]) + ' 칸' });
+        s.el.classList.add('bn-g');
+        if (i === 0) s.el.classList.add('first');
+        wrap.appendChild(s.el);
+        if (k > 0) wrap.appendChild(h('span', 'bn-u', UNITS[k]));
+        slots.push(s);
+      });
+    } else {
+      const s = T.slot({ small: true, max: Math.min(17, ans.length + 2), label: '숫자 칸' });
+      s.el.classList.add('bn-long');
+      s.el.style.width = Math.max(150, ans.length * 22 + 34) + 'px';
+      wrap.appendChild(s.el);
+      slots.push(s);
+    }
+    const value = () => {
+      if (!grouped) return trim0(slots[0].value || '');
+      return trim0(slots.map((s, i) => i === 0 ? s.value : (s.value || '').padStart(4, '0')).join(''));
+    };
+    return {
+      el: wrap, slots, value,
+      // 네 자리 칸은 0인 칸을 비워 둬도 됨. 하나도 안 썼으면 빈칸
+      empty: () => grouped ? slots.every(s => s.value === '') : slots[0].value === '',
+      ok: () => value() === trim0(ans)
+    };
+  }
+  const sm = (max, cls) => { const s = T.slot({ small: true, max, label: '숫자 칸' }); s.el.classList.add(cls || 'bn-sm4'); return s; };
+  // 단위 붙은 칸: [   ]만
+  function unitInput(n, unit) {
+    const wrap = h('div', 'bn-in');
+    const s = sm(4);
+    wrap.appendChild(s.el);
+    if (unit) wrap.appendChild(h('span', 'bn-u', unit));
+    return { el: wrap, slots: [s], empty: () => s.value === '', ok: () => s.value !== '' && +s.value === +n, value: () => s.value };
+  }
+
+  function cols(el) {
+    const c = h('div', 'th-cols'), left = h('div', 'th-visual'), right = h('div', 'th-answer-col');
+    c.appendChild(left); c.appendChild(right); el.appendChild(c);
+    return { left, right };
+  }
+  // 풀이 박스: rows = [{ lab, inputs: [...] }] (① ②), final = 최종 답 줄
+  function stepsUI(right, head) {
+    const box = h('div', 'bn-steps');
+    if (head) box.appendChild(h('div', 'fs-head', head));
+    const qbox = h('div', 'bn-box');
+    box.appendChild(qbox);
+    right.appendChild(box);
+    return {
+      el: box,
+      row(parts) { const r = h('div', 'bn-row'); parts.forEach(p => r.appendChild(typeof p === 'string' ? h('span', 'bn-lab', p) : p)); qbox.appendChild(r); return r; },
+      final(parts) { const r = h('div', 'bn-final'); parts.forEach(p => r.appendChild(typeof p === 'string' ? h('span', 'bn-lab', p) : p)); box.appendChild(r); return r; },
+      noBox() { qbox.remove(); }
+    };
+  }
+
+  /* ---------- 공통: 단계 풀이 흐름 (마지막 단계 = 최종 답) ----------
+   * step: { box, slots, empty(), ok(), why(), help, onWrong() } */
+  function runSteps(ctx, pad, steps, opts) {
+    const help = opts.help, ui = opts.ui;
+    let mode = opts.direct ? 'direct' : 'steps', cur = 0;
+    const last = steps[steps.length - 1];
+    steps.forEach(st => { st.wrongs = 0; });
+    const isEmpty = st => st.empty ? st.empty() : st.slots.some(s => s.value === '');
+    const markWrong = st => { if (st.onWrong) st.onWrong(); else st.slots.forEach(s => s.mark('wrong')); };
+    function focus() {
+      steps.forEach((st, i) => { st.box.classList.toggle('is-now', i === cur); st.box.classList.toggle('is-done', i < cur); });
+      pad.setSlots(steps[cur].slots);
+      pad.el.classList.toggle('bn-pad-off', !steps[cur].slots.length);
+    }
+    if (mode === 'steps') focus();
+    else { ui.el.classList.add('is-direct'); last.box.classList.add('is-now'); pad.setSlots(last.slots); pad.el.classList.toggle('bn-pad-off', !last.slots.length); }
+    return function check() {
+      const st = mode === 'direct' ? last : steps[cur];
+      if (isEmpty(st)) { ctx.say(st.emptyMsg || '빈칸에 숫자를 써 보자', 'info'); return; }
+      if (st.ok()) {
+        st.slots.forEach(s => { s.mark('right'); s.lock(); });
+        if (st.onRight) st.onRight();
+        help.innerHTML = '';
+        if (mode === 'steps' && cur < steps.length - 1) { cur += 1; focus(); }
+        else { steps.forEach(x => { x.box.classList.remove('is-now'); x.box.classList.add('is-done'); }); ctx.correct(opts.praise); }
+        return;
+      }
+      const why = st.why ? st.why() : '';
+      markWrong(st);
+      if (mode === 'direct' && steps.length > 1) {
+        ctx.wrong((why ? why + '. ' : '괜찮아, ') + '하나씩 같이 해 보자');
+        last.slots.forEach(s => s.clear());
+        if (last.reset) last.reset();
+        mode = 'steps'; cur = 0;
+        ui.el.classList.remove('is-direct'); last.box.classList.remove('is-now');
+        if (opts.onSteps) opts.onSteps();
+        focus();
+        return;
+      }
+      st.wrongs += 1;
+      ctx.wrong(why || undefined);
+      if (st.wrongs >= 2) help.innerHTML = '도움: ' + st.help;
+      pad.setSlots(st.slots);
+    };
+  }
+  function helpEl(parent) { const e = h('div', 'step-help fs-help'); parent.appendChild(e); return e; }
+
+  /* ================= 1) 만 알기 ================= */
+  function makeMan(level) {
+    const types = level === 1 ? ['gap', 'count'] : ['gap', 'count', 'money'];
+    const type = pick(types);
+    if (type === 'gap') {
+      let diff;
+      if (level === 1) diff = pick([1000, 100]);
+      else if (level === 2) diff = pick([10, 1, 500, 200, 20, 1000, 100]);
+      else diff = randInt(1, 9) * pick([1000, 100, 10, 1]);
+      return { type, base: 10000 - diff, ans: diff };
+    }
+    if (type === 'count') {
+      const unit = level === 1 ? 1000 : level === 2 ? pick([100, 10]) : pick([1000, 100, 10]);
+      return { type, unit, ans: 10000 / unit };
+    }
+    if (level === 2) { const a = randInt(3, 9); return { type, a, b: 0, ans: (10 - a) * 10, coin: 100 }; }
+    const a = randInt(5, 9), b = randInt(1, (10 - a) * 10 - 1);
+    return { type, a, b, ans: ((10 - a) * 1000 - b * 100) / 10, coin: 10 };
+  }
+  function numberLine(base) {
+    const diff = 10000 - base;
+    const g = diff % 1000 === 0 ? 1000 : diff % 100 === 0 ? 100 : diff % 10 === 0 ? 10 : 1;
+    const lo = 10000 - 10 * g, W = 640, H = 170, x0 = 40, dx = 56, y = 110;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('width', W); s.setAttribute('height', H); s.setAttribute('class', 'bn-svg');
+    let out = `<line x1="${x0 - 20}" y1="${y}" x2="${x0 + dx * 10 + 20}" y2="${y}" stroke="#3a7d5c" stroke-width="4"/>`;
+    const bi = (base - lo) / g;
+    for (let i = 0; i <= 10; i++) {
+      const x = x0 + dx * i, v = lo + g * i, key = v === base || v === 10000;
+      out += `<line x1="${x}" y1="${y - 10}" x2="${x}" y2="${y + 10}" stroke="#3a7d5c" stroke-width="3"/>`;
+      out += `<text x="${x}" y="${y + 38}" font-size="16" text-anchor="middle" fill="${key ? '#e0603a' : 'var(--ink)'}">${v}</text>`;
+    }
+    if (Number.isInteger(bi)) {
+      const xa = x0 + dx * bi, xb = x0 + dx * 10;
+      out += `<circle cx="${xa}" cy="${y}" r="9" fill="#e0603a"/><circle cx="${xb}" cy="${y}" r="9" fill="#e0603a"/>`;
+      out += `<path d="M${xa} ${y - 18} Q ${(xa + xb) / 2} ${y - 90} ${xb} ${y - 18}" fill="none" stroke="#e0603a" stroke-width="3" stroke-dasharray="8 6"/>`;
+      out += `<text x="${(xa + xb) / 2}" y="${y - 64}" font-size="30" text-anchor="middle" fill="#e0603a">?</text>`;
+    }
+    s.innerHTML = out;
+    return s;
+  }
+  function manQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const pic = h('div', 'bn-pic');
+    let qText, finalParts, helpText, why = () => '';
+    const a = sm(4);
+    if (p.type === 'gap') {
+      qText = '10000은 얼마만큼 더 큰 수일까요?';
+      pic.appendChild(numberLine(p.base));
+      pic.appendChild(h('div', 'bn-note', `${p.base}에서 10000까지 몇 칸 갈까요?`));
+      finalParts = [`10000은 ${p.base}보다`, a.el, '더 큰 수'];
+      helpText = `10000 − ${p.base} = ${p.ans}`;
+      why = () => a.number === p.base ? '10000과의 <b>차이</b>를 구해 보자' : '';
+    } else if (p.type === 'count') {
+      qText = `10000은 ${p.unit}이 몇 개인 수일까요?`;
+      if (p.unit === 100) {
+        const g = h('div', 'bn-tiles'); g.style.gridTemplateColumns = 'repeat(10, auto)'; g.style.gap = '4px';
+        for (let i = 0; i < 100; i++) g.appendChild(h('div', 'bn-tile t100', '100'));
+        pic.appendChild(g);
+        pic.appendChild(h('div', 'bn-note', '한 줄에 100이 10개 = 1000'));
+      } else {
+        const g = h('div', 'bn-tiles'); g.style.gridTemplateColumns = 'repeat(5, auto)';
+        for (let i = 0; i < 10; i++) g.appendChild(h('div', 'bn-tile t1000', p.unit === 10 ? '1000<small>10이 100개</small>' : '1000'));
+        pic.appendChild(g);
+        pic.appendChild(h('div', 'bn-note', p.unit === 10 ? '1000 안에는 10이 100개 있어요' : '1000이 모두 몇 개인지 세어 보세요'));
+      }
+      finalParts = [`${p.unit}이`, a.el, '개이면 10000'];
+      helpText = p.unit === 1000 ? '1000, 2000, 3000 … 10000: 열 번 세어요' : p.unit === 100 ? '100이 10개면 1000, 1000이 10개면 10000 → 10 × 10' : '10이 100개면 1000, 1000이 10개면 10000 → 100 × 10';
+    } else {
+      qText = '10000원을 만들어 보세요';
+      const m = h('div', 'bn-money');
+      for (let i = 0; i < p.a; i++) m.appendChild(h('div', 'bn-bill', '1000원'));
+      pic.appendChild(m);
+      const r = h('div', 'bn-money-row');
+      if (p.b) { r.appendChild(h('div', 'bn-coin', '100')); r.appendChild(h('span', 'bn-times', `× ${p.b}개`)); r.appendChild(h('span', 'bn-times', '&nbsp;+&nbsp;')); }
+      r.appendChild(h('div', 'bn-coin bn-q-mark' + (p.coin === 10 ? ' c10' : ''), String(p.coin)));
+      r.appendChild(h('span', 'bn-times', '× ?개'));
+      pic.appendChild(r);
+      pic.appendChild(h('div', 'bn-note', `1000원 ${p.a}장${p.b ? `, 100원 ${p.b}개` : ''}가 있어요`));
+      finalParts = [`${p.coin}원짜리`, a.el, '개 더 있으면 10000원'];
+      const have = p.a * 1000 + p.b * 100;
+      helpText = `10000 − ${have} = ${10000 - have}원, ${10000 - have}원은 ${p.coin}원이 ${p.ans}개`;
+      why = () => a.number === (10000 - have) ? `${10000 - have}원은 ${p.coin}원짜리 <b>몇 개</b>인지 세어 보자` : '';
+    }
+    left.appendChild(h('div', 'th-question bn-q', qText));
+    left.appendChild(pic);
+    const ui = stepsUI(right, '');
+    ui.noBox();
+    const fin = ui.final(finalParts);
+    fin.style.flexWrap = 'nowrap';
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const steps = [{ box: fin, slots: [a], ok: () => a.number === p.ans, why, help: helpText }];
+    const check = runSteps(ctx, pad, steps, { help, ui, praise: '만을 잘 알았어!' });
+  }
+
+  /* ================= 2) 자리값 ================= */
+  function makePlace(level) {
+    if (level === 1) {
+      const type = pick(['compose', 'value', 'expand']);
+      const s = genNum(5);
+      return { type, s, hi: type === 'value' ? pickNonzero(s) : null };
+    }
+    const type = pick(['compose', 'value', 'value']);
+    if (type === 'value') {
+      const s = level === 2 ? genNum(randInt(7, 9), randInt(5, 7)) : genNum(randInt(13, 16), randInt(6, 9));
+      return { type, s, hi: pickNonzero(s, 4) };
+    }
+    // 만·억·조가 몇 개인 수
+    let parts;
+    if (level === 2) {
+      parts = pick([
+        () => [[randInt(2, 999) * pick([1, 10]), 1]],
+        () => [[randInt(11, 9999), 2]],
+        () => [[randInt(1, 99), 2], [randInt(100, 9999), 1]]
+      ])();
+    } else {
+      parts = pick([
+        () => [[randInt(11, 9999), 3]],
+        () => [[randInt(2, 999), 3], [randInt(1, 99) * pick([1, 10, 100]), 2]],
+        () => [[randInt(1, 99), 3], [randInt(100, 9999), 2], [randInt(1, 9999), 1]]
+      ])();
+    }
+    let n = 0n;
+    parts.forEach(([c, k]) => { n += BigInt(c) * 10000n ** BigInt(k); });
+    return { type: 'units', parts, s: n.toString() };
+  }
+  function pickNonzero(s, minFromEnd) {
+    const idx = [];
+    for (let i = 0; i < s.length; i++) if (s[i] !== '0' && (s.length - 1 - i) >= (minFromEnd || 1)) idx.push(i);
+    return idx.length ? pick(idx) : 0;
+  }
+  function placeQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const pic = h('div', 'bn-pic');
+    const grouped = groupedFor(ctx.level);
+    const ui = stepsUI(right, '');
+    ui.noBox();
+    let qText, steps, praise = '자릿값을 잘 알았어!';
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    const help = h('div', 'step-help fs-help');
+
+    if (p.type === 'compose' || p.type === 'units') {
+      qText = '설명하는 수를 숫자로 써 보세요';
+      const card = h('div', 'bn-card');
+      if (p.type === 'compose') {
+        const lines = [];
+        for (let i = 0; i < 5; i++) if (p.s[i] !== '0') lines.push(`${10 ** (4 - i)}이 ${p.s[i]}개`);
+        card.innerHTML = lines.map((l, i) => `<div class="c-line">${l}${i < lines.length - 1 ? ',' : '인 수'}</div>`).join('');
+        if (p.s.includes('0')) pic.appendChild(card), pic.appendChild(h('div', 'bn-note', '없는 자리에는 0을 써요'));
+        else pic.appendChild(card);
+      } else {
+        const nm = { 1: '만', 2: '억', 3: '조' };
+        const lines = p.parts.map(([c, k], i) => `${nm[k]}${i === 0 && p.parts.length === 1 ? '이 ' : (k === 3 ? '가 ' : '이 ')}${c}개`);
+        if (p.parts.length === 1) lines[0] = `1${nm[p.parts[0][1]]}${p.parts[0][1] === 3 ? '가' : '이'} ${p.parts[0][0]}개`;
+        card.innerHTML = `<div class="c-line">${lines.join(', ')}인 수</div>`;
+        pic.appendChild(card);
+      }
+      const inp = bigInput(p.s, grouped);
+      const fin = ui.final([inp.el]);
+      const helpText = p.type === 'compose'
+        ? `만의 자리부터 차례로: ${p.s.split('').join(' ')}`
+        : `${mixed(p.s)} → ${grouped ? '만·억·조 칸에 나눠 써요' : p.s}`;
+      steps = [{ box: fin, slots: inp.slots, empty: inp.empty, ok: inp.ok, help: helpText,
+        why: () => '' }];
+      praise = '큰 수를 잘 썼어!';
+    } else if (p.type === 'value') {
+      const d = p.s[p.hi], pos = p.s.length - 1 - p.hi;
+      const val = d + '0'.repeat(pos);
+      qText = `빨간 숫자 ${d}${[0, 1, 3, 6, 7, 8].includes(+d) ? '은' : '는'} 얼마를 나타낼까요?`;
+      pic.appendChild(h('div', '', numHTML(p.s, ctx.level < 3, p.hi)));
+      if (ctx.level < 3) pic.appendChild(placeTable([{ s: p.s }], { hi: p.hi }));
+      const inp = bigInput(val, grouped);
+      const fin = ui.final([`${d} →`, inp.el]);
+      steps = [{ box: fin, slots: inp.slots, empty: inp.empty, ok: inp.ok,
+        why: () => inp.value() === d ? `${d}${'은는'[[0, 1, 3, 6, 7, 8].includes(+d) ? 0 : 1]} <b>${PLACE[pos]}의 자리</b> 숫자야` : '',
+        help: `${d}${[0, 1, 3, 6, 7, 8].includes(+d) ? '은' : '는'} ${PLACE[pos]}의 자리 숫자 → ${grouped ? mixed(val) : val}` }];
+    } else {
+      // 54729 = 50000 + 4000 + 700 + 20 + 9
+      qText = '각 자리 숫자가 나타내는 값의 합으로 써 보세요';
+      pic.appendChild(h('div', '', numHTML(p.s, true)));
+      pic.appendChild(placeTable([{ s: p.s }]));
+      const terms = [];
+      for (let i = 1; i < 5; i++) if (p.s[i] !== '0') terms.push(p.s[i] + '0'.repeat(4 - i));
+      const slots = terms.map(() => sm(4));
+      const line1 = h('div', 'bn-final-line'); line1.appendChild(h('span', 'bn-lab', `${p.s} = ${p.s[0]}0000 +`));
+      const parts = [];
+      slots.forEach((s, i) => { parts.push(s.el); if (i < slots.length - 1) parts.push(h('span', 'bn-u', '+')); });
+      const fin = ui.final([line1, ...parts]);
+      fin.style.maxWidth = '470px';
+      steps = [{ box: fin, slots, ok: () => slots.every((s, i) => s.value !== '' && +s.value === +terms[i]),
+        onWrong: () => slots.forEach((s, i) => { if (+s.value !== +terms[i]) s.mark('wrong'); else s.mark(null); }),
+        help: `${p.s} = ${p.s[0]}0000 + ${terms.join(' + ')}` }];
+      praise = '자릿값을 잘 나눴어!';
+    }
+    left.appendChild(h('div', 'th-question bn-q', qText));
+    left.appendChild(pic);
+    ui.el.appendChild(help);
+    right.appendChild(pad.el);
+    const check = runSteps(ctx, pad, steps, { help, ui, praise });
+  }
+
+  /* ================= 3) 큰 수 읽기 ================= */
+  function lenFor(level) { return level === 1 ? randInt(5, 6) : level === 2 ? randInt(7, 12) : randInt(13, 16); }
+  function makeRead(level) {
+    const len = lenFor(level);
+    const s = genNum(len, level === 1 ? len : randInt(4, Math.min(len, level === 2 ? 8 : 9)));
+    const wrong = new Set();
+    const muts = [
+      x => x.length < 16 ? x + '0' : null,                                    // 자리가 하나 밀림
+      x => x.endsWith('0') && x.length > 5 ? x.slice(0, -1) : null,
+      x => { const i = randInt(1, x.length - 1); if (x[i] === '0' && x[i - 1] !== '0' && i - 1 > 0) return x.slice(0, i - 1) + '0' + x[i - 1] + x.slice(i + 1); if (x[i] === '0' && x[i - 1] !== '0') return x.slice(0, i - 1) + x[i - 1] + x[i - 1] + x.slice(i + 1); return null; },
+      x => { const i = randInt(0, x.length - 1); if (x[i] === '0') return null; let d; do d = randInt(1, 9); while (String(d) === x[i]); return x.slice(0, i) + d + x.slice(i + 1); }
+    ];
+    for (let t = 0; t < 200 && wrong.size < 2; t++) {
+      const m = (wrong.size === 0 ? muts[randInt(0, 1)] : pick(muts))(s);
+      if (m && m !== s && m[0] !== '0') wrong.add(m);
+    }
+    return { s, dir: pick(['n2r', 'r2n']), choices: shuffle([s, ...wrong]) };
+  }
+  function readQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const pic = h('div', 'bn-pic');
+    const colored = ctx.level < 3;
+    const show = h('div');
+    if (p.dir === 'n2r') {
+      left.appendChild(h('div', 'th-question bn-q', '이 수를 바르게 읽은 것을 골라 보세요'));
+      show.innerHTML = numHTML(p.s, colored);
+    } else {
+      left.appendChild(h('div', 'th-question bn-q', '이렇게 읽는 수를 골라 보세요'));
+      show.className = 'bn-read';
+      show.textContent = readKo(p.s);
+    }
+    pic.appendChild(show);
+    const note = h('div', 'bn-note', colored ? '뒤에서부터 네 자리씩: 일 · 만 · 억 · 조' : '');
+    pic.appendChild(note);
+    left.appendChild(pic);
+
+    const side = h('div', 'r-side');
+    side.appendChild(h('div', 'fs-head', p.dir === 'n2r' ? '어떻게 읽을까요?' : '어떤 수일까요?'));
+    const btns = h('div', 'r-btns');
+    let chosen = null, done = false, wrongs = 0;
+    const label = c => p.dir === 'n2r' ? readKo(c) : (colored ? `<span class="bn-plain">${groupsOf(c).join(' ')}</span>` : `<span class="bn-plain">${c}</span>`);
+    p.choices.forEach(c => {
+      const b = h('button', 'pick-btn', label(c)); b.type = 'button'; b.dataset.v = c;
+      b.addEventListener('click', () => {
+        if (done) return;
+        chosen = c;
+        btns.querySelectorAll('.pick-btn').forEach(x => { x.classList.toggle('is-picked', x === b); x.classList.remove('is-wrong'); });
+      });
+      btns.appendChild(b);
+    });
+    side.appendChild(btns);
+    const help = h('div', 'r-help');
+    side.appendChild(help);
+    const ok = h('button', 'th-btn th-btn-primary th-check th-key-check', '확인'); ok.type = 'button';
+    side.appendChild(ok);
+    right.appendChild(side);
+    ok.addEventListener('click', () => {
+      if (done) return;
+      if (!chosen) { ctx.say('하나를 골라 보자', 'info'); return; }
+      const b = Array.from(btns.children).find(x => x.dataset.v === chosen);
+      if (chosen === p.s) { done = true; b.classList.remove('is-picked'); b.classList.add('is-right'); ctx.correct('큰 수를 잘 읽었어!'); return; }
+      wrongs += 1;
+      const lenOff = chosen.length !== p.s.length;
+      b.classList.remove('is-picked'); b.classList.add('is-wrong');
+      b.disabled = true;
+      chosen = null;
+      if (p.dir === 'n2r' && !colored) { show.innerHTML = numHTML(p.s, true); }
+      note.textContent = '뒤에서부터 네 자리씩 끊어요: 일 · 만 · 억 · 조';
+      ctx.wrong(lenOff ? '자리 수를 세어 보자. 네 자리씩 끊어 보자' : '네 자리씩 끊어서 앞에서부터 읽어 보자');
+      help.innerHTML = '도움: ' + (p.dir === 'n2r'
+        ? groupsOf(p.s).map((g, i, a) => `${trim0(g) === '0' ? '' : trim0(g) + UNITS[a.length - 1 - i]}`).filter(Boolean).join(' ') + ' 이에요'
+        : `${mixed(p.s)} 이에요`);
+    });
+  }
+
+  /* ================= 4) 뛰어 세기 ================= */
+  function makeSkip(level) {
+    for (let t = 0; t < 500; t++) {
+      let unit = '', start, step;
+      if (level === 1) {
+        const len = randInt(5, 6);
+        step = pick(len === 5 ? [1000, 10000, 10000, 5000] : [10000, 100000, 100000, 50000, 20000]);
+        start = BigInt(genNum(len, len - String(step).length + 2));
+        const v = start + 4n * BigInt(step);
+        if (v.toString().length !== len) continue;
+      } else if (level === 2) {
+        if (Math.random() < 0.4) {
+          const len = 7; step = pick([100000, 1000000, 1000000, 500000]);
+          start = BigInt(genNum(len, 4));
+          if ((start + 4n * BigInt(step)).toString().length !== len) continue;
+        } else {
+          unit = '만'; step = pick([10, 50, 100, 1000, 1100, 200, 500]);
+          start = BigInt(randInt(1, 79) * (step >= 1000 ? 100 : 10) + (step === 50 ? 0 : 0));
+          if (start < 100n || start + 4n * BigInt(step) > 9999n) continue;
+        }
+      } else {
+        unit = pick(['억', '억', '조']);
+        step = pick(unit === '억' ? [100, 1000, 200, 2000, 500] : [1, 10, 100, 5, 20]);
+        start = BigInt(unit === '억' ? randInt(1, 99) * 10 + pick([0, 0, 1000, 3000]) : randInt(1, 99) * pick([1, 1, 10]));
+        if (start + 4n * BigInt(step) > 9999n) continue;
+      }
+      const terms = [0, 1, 2, 3, 4].map(i => (start + BigInt(i) * BigInt(step)).toString());
+      return { unit, step: String(step), terms, blanks: pick([[3, 4], [3, 4], [2, 4], [2, 3]]) };
+    }
+  }
+  const skipShow = (p, v) => p.unit ? v + p.unit : v;
+  function skipQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question bn-q', '규칙에 따라 뛰어 세어 보세요'));
+    const pic = h('div', 'bn-pic');
+    const chain = h('div', 'bn-chain');
+    const long = p.terms.some(t => skipShow(p, t).length > 7);
+    if (long) chain.classList.add('two-rows');
+    const tags = ['가', '나'];
+    p.terms.forEach((t, i) => {
+      const bi = p.blanks.indexOf(i);
+      chain.appendChild(h('div', 'bn-chip' + (bi >= 0 ? ' is-blank' : ''), bi >= 0 ? tags[bi] : skipShow(p, t)));
+      if (i < 4) chain.appendChild(h('div', 'bn-link'));
+    });
+    pic.appendChild(chain);
+    pic.appendChild(h('div', 'bn-note', p.unit ? `몇${p.unit}씩 커지는지 먼저 찾아요` : '어느 자리 숫자가 바뀌는지 먼저 찾아요'));
+    left.appendChild(pic);
+
+    const grouped = groupedFor(ctx.level);
+    const mk = v => p.unit ? unitInput(v, p.unit) : bigInput(v, grouped);
+    const ui = stepsUI(right, '빈칸 가, 나에 알맞은 수는?');
+    const s1 = mk(p.step);
+    const r1 = ui.row(['① 얼마씩 뛰어 세었나요?', s1.el, '씩']);
+    const bA = mk(p.terms[p.blanks[0]]), bB = mk(p.terms[p.blanks[1]]);
+    const pair = h('div', 'bn-pair');
+    [[bA, '가'], [bB, '나']].forEach(([b, t]) => { const d = h('div'); d.appendChild(h('span', 'bn-tag', t)); d.appendChild(b.el); pair.appendChild(d); });
+    const fin = ui.final([pair]);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const stepShow = p.unit ? p.step + p.unit : p.step;
+    const steps = [
+      { box: r1, slots: s1.slots, empty: s1.empty, ok: s1.ok,
+        help: `${skipShow(p, p.terms[1])} − ${skipShow(p, p.terms[0])} = ${stepShow}` },
+      { box: fin, slots: bA.slots.concat(bB.slots), empty: () => bA.empty() || bB.empty(), ok: () => bA.ok() && bB.ok(),
+        emptyMsg: '가와 나를 모두 써 보자',
+        onWrong: () => { [bA, bB].forEach(b => { if (!b.ok()) b.slots.forEach(s => s.mark('wrong')); }); },
+        help: `${stepShow}씩 더해요: 가 = ${skipShow(p, p.terms[p.blanks[0]])}` }
+    ];
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '뛰어 세기를 잘했어!' });
+  }
+
+  /* ================= 5) 크기 비교 ================= */
+  function makeCompare(level) {
+    let a, b, la, lb;
+    if (level === 1) {
+      la = randInt(6, 9); lb = la + pick([-2, -1, 1, 2]); if (lb < 5) lb = la + 1;
+      return { a: genNum(la, randInt(4, la)), b: genNum(lb, randInt(4, lb)), ma: false, mb: false };
+    }
+    const L = level === 2 ? randInt(7, 12) : randInt(9, 16);
+    a = genNum(L, level === 2 ? randInt(5, L) : randInt(6, Math.min(L, 11)));
+    const r = Math.random();
+    if (level === 3 && r < 1 / 6) {
+      b = a;                                   // 같은 수를 다르게 쓴 것 (= 고르기)
+    } else if (level === 3 && r < 0.35) {
+      b = a[0] + genNum(L + pick([-1, 1]), randInt(5, 9)).slice(1);   // 자리 수가 다름
+    } else {
+      // 앞 i자리는 같고 i번째 자리에서 처음 달라짐
+      const sig = a.replace(/0+$/, '').length;
+      const i = randInt(level === 2 ? 1 : 0, Math.max(1, Math.min(sig, L - 1)));
+      let d; do d = randInt(i === 0 ? 1 : 0, 9); while (String(d) === a[i]);
+      const rest = Array.from({ length: L - i - 1 }, () => Math.random() < 0.4 ? '0' : String(randInt(0, 9))).join('');
+      b = a.slice(0, i) + d + rest;
+    }
+    let ma = false, mb = false;
+    if (level === 3) { ma = Math.random() < 0.5; mb = a === b ? !ma : Math.random() < 0.5; }
+    if (Math.random() < 0.5) { [a, b] = [b, a]; [ma, mb] = [mb, ma]; }
+    return { a, b, ma, mb };
+  }
+  function cmpOf(a, b) { if (a.length !== b.length) return a.length > b.length ? '>' : '<'; return a === b ? '=' : a > b ? '>' : '<'; }
+  function compareQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question bn-q', '두 수의 크기를 비교해 보세요'));
+    const pic = h('div', 'bn-pic');
+    const colored = ctx.level < 3;
+    const box = h('div', 'cmp');
+    [['가', p.a, p.ma], ['나', p.b, p.mb]].forEach(([t, s, m]) => {
+      const r = h('div');
+      r.appendChild(h('span', 'bn-tag', t));
+      const v = h('div'); v.innerHTML = m ? `<span class="bn-mixed">${mixed(s)}</span>` : numHTML(s, colored);
+      r.appendChild(v);
+      box.appendChild(r);
+    });
+    pic.appendChild(box);
+    let firstDiff = null;
+    if (p.a.length === p.b.length && p.a !== p.b) { for (let i = 0; i < p.a.length; i++) if (p.a[i] !== p.b[i]) { firstDiff = p.a.length - 1 - i; break; } }
+    let table = null;
+    const showTable = () => { if (table) return; table = placeTable([{ label: '가', s: p.a }, { label: '나', s: p.b }]); pic.appendChild(table); };
+    if (colored) showTable();
+    left.appendChild(pic);
+
+    const ui = stepsUI(right, '가와 나 중 어느 수가 더 클까요?');
+    const la = sm(2, 'bn-sm2'), lb = sm(2, 'bn-sm2');
+    const r1 = ui.row(['① 가는', la.el, '자리, 나는', lb.el, '자리 수']);
+    const sign = h('div', 'sign-row');
+    sign.appendChild(h('span', 'bn-tag', '가'));
+    let chosen = null;
+    const signBtns = ['>', '=', '<'].map(sg => {
+      const b = h('button', 'pick-btn', sg); b.type = 'button';
+      b.addEventListener('click', () => {
+        if (!fin.classList.contains('is-now') || b.disabled) return;
+        chosen = sg;
+        signBtns.forEach(x => { x.classList.toggle('is-picked', x === b); x.classList.remove('is-wrong'); });
+      });
+      sign.appendChild(b);
+      return b;
+    });
+    sign.appendChild(h('span', 'bn-tag', '나'));
+    const fin = ui.final(['②', sign]);
+    const help = helpEl(ui.el);
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const want = cmpOf(p.a, p.b);
+    const lenHelp = `가는 ${p.a.length}자리, 나는 ${p.b.length}자리`;
+    const steps = [
+      { box: r1, slots: [la, lb], ok: () => la.number === p.a.length && lb.number === p.b.length,
+        onWrong: () => { if (la.number !== p.a.length) la.mark('wrong'); if (lb.number !== p.b.length) lb.mark('wrong'); },
+        why: () => (p.ma || p.mb) ? '만·억·조 뒤에는 네 자리씩 있어' : '',
+        help: lenHelp + ((p.ma || p.mb) ? ' (만은 뒤에 네 자리, 억은 여덟 자리, 조는 열두 자리)' : '') },
+      { box: fin, slots: [], empty: () => !chosen, emptyMsg: '>, =, < 중 하나를 골라 보자', ok: () => chosen === want,
+        onWrong: () => { const b = signBtns.find(x => x.textContent === chosen); if (b) { b.classList.remove('is-picked'); b.classList.add('is-wrong'); } chosen = null; },
+        onRight: () => { const b = signBtns.find(x => x.textContent === want); b.classList.remove('is-picked'); b.classList.add('is-right'); signBtns.forEach(x => { x.disabled = true; }); },
+        reset: () => { chosen = null; signBtns.forEach(x => x.classList.remove('is-picked', 'is-wrong')); },
+        why: () => '',
+        help: p.a.length !== p.b.length ? `자리 수가 많은 쪽이 더 커요 (${lenHelp})`
+          : p.a === p.b ? '모든 자리 숫자가 같아요'
+          : `자리 수가 같으면 높은 자리부터 비교해요: ${PLACE[firstDiff]}의 자리에서 가는 ${p.a[p.a.length - 1 - firstDiff]}, 나는 ${p.b[p.b.length - 1 - firstDiff]}` }
+    ];
+    // 두 번째 틀리면 처음 다른 자리를 표에 표시
+    const origWrong = steps[1].onWrong;
+    steps[1].onWrong = () => {
+      origWrong();
+      steps[1].wrongs >= 1 && firstDiff != null && (showTable(), table.querySelectorAll('tr').forEach((tr, ri) => {
+        if (ri === 0) return;
+        const cells = tr.querySelectorAll('td:not(.rl)');
+        const L = cells.length; const c = cells[L - 1 - firstDiff]; if (c) c.classList.add('bn-diff');
+      }));
+    };
+    const check = runSteps(ctx, pad, steps, { help, ui, direct: ctx.level === 3, praise: '크기를 잘 비교했어!', onSteps: showTable });
+  }
+
+  /* ---------- 설명 화면 ---------- */
+  function intro(el) {
+    const box = h('div', 'intro-ex');
+    const pic = h('div', 'bn-pic');
+    const text = h('div');
+    if (MODE === 'man') {
+      pic.innerHTML = '<div class="bn-card"><div class="c-line">1000이 10개인 수</div><div class="c-line">= 10000 (만)</div></div>';
+      text.innerHTML = `<ol class="intro-steps"><li>1000이 10개이면 <b>10000</b>, 만 또는 일만이라고 읽어요</li>
+        <li>10000은 9000보다 1000, 9900보다 100, 9990보다 10, 9999보다 1 큰 수예요</li>
+        <li>수직선에서 10000까지 몇 칸인지 세어 봐요</li></ol>`;
+    } else if (MODE === 'place') {
+      pic.innerHTML = numHTML('54729', true, 2);
+      pic.appendChild(placeTable([{ s: '54729' }], { hi: 2 }));
+      text.innerHTML = `<ol class="intro-steps"><li>빨간 7은 <b>백의 자리</b> 숫자 → <b>700</b>을 나타내요</li>
+        <li>54729 = 50000 + 4000 + 700 + 20 + 9</li>
+        <li>큰 수는 네 자리씩 <b>만 · 억 · 조</b> 칸에 나눠 써요 (0인 칸은 비워도 돼요)</li></ol>`;
+    } else if (MODE === 'read') {
+      pic.innerHTML = numHTML('381600000000', true);
+      text.innerHTML = `<ol class="intro-steps"><li>뒤에서부터 <b>네 자리씩</b> 끊어요</li>
+        <li>앞에서부터 읽고 단위(조, 억, 만)를 붙여요</li>
+        <li>3816억 → <b>삼천팔백십육억</b></li></ol>`;
+    } else if (MODE === 'skip') {
+      const c = h('div', 'bn-chain');
+      ['400만', '450만', '500만', '?', '?'].forEach((t, i) => { c.appendChild(h('div', 'bn-chip' + (t === '?' ? ' is-blank' : ''), t)); if (i < 4) c.appendChild(h('div', 'bn-link')); });
+      c.querySelectorAll('.bn-chip').forEach(x => { x.style.minWidth = '80px'; x.style.fontSize = '1.2rem'; x.style.height = '50px'; });
+      pic.appendChild(c);
+      text.innerHTML = `<ol class="intro-steps"><li>① 두 수의 차로 <b>얼마씩</b> 뛰어 세었는지 찾아요: 450만 − 400만 = 50만</li>
+        <li>② 그만큼 더해서 빈칸을 채워요: 550만, 600만</li></ol>`;
+    } else {
+      pic.innerHTML = '<div class="cmp"><div><span class="bn-tag">가</span>' + numHTML('7546000', true) + '</div><div><span class="bn-tag">나</span>' + numHTML('7544000', true) + '</div></div>';
+      text.innerHTML = `<ol class="intro-steps"><li>① 먼저 <b>자리 수</b>를 세어요. 자리 수가 많은 쪽이 커요</li>
+        <li>② 자리 수가 같으면 <b>높은 자리부터</b> 차례로 비교해요</li><li>7546000 &gt; 7544000 (천의 자리 6 &gt; 4)</li></ol>`;
+    }
+    box.appendChild(pic); box.appendChild(text);
+    el.appendChild(box);
+  }
+
+  const META = {
+    man: { title: '만 알아보기', emoji: '💰', sub: '1000이 10개인 수, 10000을 알아봐요', id: 'big-man',
+      levels: [
+        { name: '1000, 100 차이', desc: '9000, 9900보다 얼마 큰 수? 1000이 몇 개?' },
+        { name: '10, 1 차이 · 돈', desc: '9990, 9999보다 얼마 큰 수? 10000원 만들기.' },
+        { name: '섞어서', desc: '9960, 9300 같은 수, 동전 두 가지.' }
+      ] },
+    place: { title: '자릿값 알기', emoji: '🔢', sub: '각 자리 숫자가 얼마를 나타내는지 알아봐요', id: 'big-place',
+      levels: [
+        { name: '다섯 자리 수', desc: '54729 처럼. 자리 표가 보여요.' },
+        { name: '억까지', desc: '1만이 4189개인 수, 41890000의 8.' },
+        { name: '조까지 · 한 칸에 쓰기', desc: '조가 604개, 억이 4000개인 수. 숫자를 한 칸에 이어 써요.' }
+      ] },
+    read: { title: '큰 수 읽기', emoji: '📢', sub: '큰 수를 네 자리씩 끊어 읽어요', id: 'big-read',
+      levels: [
+        { name: '만', desc: '다섯·여섯 자리 수. 네 자리씩 색이 있어요.' },
+        { name: '억까지', desc: '일곱~열두 자리 수. 네 자리씩 색이 있어요.' },
+        { name: '조까지', desc: '열세~열여섯 자리 수. 색 없이 읽어요.' }
+      ] },
+    skip: { title: '뛰어 세기', emoji: '👣', sub: '얼마씩 뛰어 세었는지 찾고 빈칸을 채워요', id: 'big-skip',
+      levels: [
+        { name: '만', desc: '10000씩, 100000씩. 차근차근.' },
+        { name: '십만 · 백만 · 천만', desc: '50만씩, 1100만씩. 차근차근.' },
+        { name: '억 · 조, 바로 쓰기', desc: '200억씩, 1조씩. 답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    compare: { title: '큰 수의 크기 비교', emoji: '⚖️', sub: '자리 수를 세고 높은 자리부터 비교해요', id: 'big-compare',
+      levels: [
+        { name: '자리 수가 달라요', desc: '자리 수만 세면 돼요. 자리 표가 보여요.' },
+        { name: '자리 수가 같아요', desc: '높은 자리부터 비교해요. 자리 표가 보여요.' },
+        { name: '억 · 조, 바로 고르기', desc: '57억 4321만 처럼 섞어 쓴 수도. 틀리면 풀이 칸이 나와요.' }
+      ] }
+  }[MODE];
+
+  document.title = META.title;
+  T.activity({
+    id: META.id,
+    title: META.title,
+    emoji: META.emoji,
+    accent: '#c35a00',
+    accentSoft: '#fff3e0',
+    oneLineTop: true,
+    toast: true,
+    subtitle: META.sub,
+    levels: META.levels,
+    intro,
+    question(el, ctx) {
+      const make = { man: makeMan, place: makePlace, read: makeRead, skip: makeSkip, compare: makeCompare }[MODE];
+      const p = ctx.review || make(ctx.level);
+      ctx.setData(p);
+      window.__bn = p;
+      ({ man: manQuestion, place: placeQuestion, read: readQuestion, skip: skipQuestion, compare: compareQuestion })[MODE](el, ctx, p);
+    }
+  });
+  window.__bnTest = { readKo, mixed, groupsOf, makeMan, makePlace, makeRead, makeSkip, makeCompare, cmpOf };
+})();
+</script>
+</body>
+</html>
