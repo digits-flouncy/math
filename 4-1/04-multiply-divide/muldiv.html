@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>곱셈과 나눗셈</title>
+<link rel="stylesheet" href="../../shared/tamheom.css?v=23" />
+<style>
+  .md-q { font-size: 2.7rem; white-space: nowrap; text-align: center; margin: 6px 0 14px; font-weight: 900; }
+  .md-pic { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px 34px; width: 100%; }
+
+  /* 세로셈 공통: 숫자를 오른쪽 끝에 맞춰 쌓기 */
+  .stack { font-size: 2.8rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: 5px; }
+  .stack .r { text-align: right; padding-right: 10px; white-space: nowrap; min-height: 1.25em; }
+  .stack .ul { border-bottom: 4px solid var(--ink); }
+  .stack .q { color: var(--accent); }
+  .stack .tag { font-size: 1.1rem; font-weight: 800; color: var(--accent); letter-spacing: 0; margin-right: 8px; vertical-align: middle; }
+  .stack .soft { color: var(--accent); opacity: .35; }
+
+  /* 세로 곱셈 */
+  .vm { display: inline-block; }
+  .vm .op { float: left; padding-left: 4px; }
+
+  /* 세로 나눗셈:   몫
+                 나누는 수 ) 나뉠 수
+                             빼는 수 (밑줄)
+                             남는 수            */
+  .ld { display: flex; align-items: flex-start; gap: 4px; }
+  .ld .ld-d { margin-top: 1.25em; padding-right: 2px; text-align: right; }
+  .ld .ld-col { display: flex; flex-direction: column; }
+  .ld .ld-n { border-top: 4px solid var(--ink); border-left: 4px solid var(--ink); border-top-left-radius: 18px; padding-left: 16px; }
+
+  /* 곱셈 메모 (교과서의 '곱셈으로 몫 어림하기') */
+  .memo { background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 16px; padding: 10px 18px 12px; font-size: 1.6rem; font-weight: 800; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .memo-h { font-size: 1.05rem; color: var(--accent); margin-bottom: 2px; }
+  .is-direct-mode .memo { display: none; }
+
+  /* (세 자리 수) × (몇십): 255 × 2 카드가 10장 */
+  .cards { display: grid; grid-template-columns: repeat(5, auto); gap: 8px; }
+  .card { background: #fff7e6; border: 2px solid #e9a24a; border-radius: 12px; padding: 6px 10px; font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+  .cards-cap { text-align: center; font-size: 1.2rem; font-weight: 800; color: var(--ink-soft); margin-top: 6px; }
+
+  /* 단계 박스 */
+  .fs-row .fs-rem { font-size: 1.15rem; font-weight: 800; white-space: nowrap; margin-left: 4px; }
+  .frac-steps .th-slot-sm.w2 { width: 66px; }
+  .frac-steps .th-slot-sm.w3 { width: 84px; }
+  .frac-steps .th-slot-sm.w4 { width: 104px; }
+  .frac-steps .th-slot-sm.w5 { width: 124px; }
+  .frac-steps .fs-label { font-size: 1.25rem; }
+  .frac-steps .fs-unit { font-size: 1.05rem; color: var(--ink-soft); }
+  .frac-steps { column-gap: 10px; }
+
+  /* 오른쪽 답 칸 */
+  .fs-one { grid-template-rows: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .fs-qr { grid-template-columns: auto auto; column-gap: 8px; }
+  .fs-qr > .qr-l1 { grid-column: 1; grid-row: 1; }
+  .fs-qr > .qr-s1 { grid-column: 2; grid-row: 1; }
+  .fs-qr > .qr-l2 { grid-column: 1; grid-row: 3; }
+  .fs-qr > .qr-s2 { grid-column: 2; grid-row: 3; }
+  .fs-one .th-slot-sm, .fs-qr .th-slot-sm { height: 62px; font-size: 2rem; }
+  .fs-one .th-slot-sm.w5 { width: 140px; } .fs-one .th-slot-sm.w4 { width: 118px; }
+  .frac-steps.is-direct .fs-box { display: none; }
+  .frac-steps.is-direct > .fs-frac { grid-column: 1 / -1; justify-self: center; }
+
+  .th-play .th-cols { grid-template-columns: minmax(0, 1fr) minmax(480px, 1.15fr); }
+  .th-answer-col .th-bottom-play { display: none; }
+  .intro-ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
+  .intro-steps { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 1.15rem; }
+  .intro-ex .stack { font-size: 2rem; }
+
+  /* 아이폰 세로 */
+  .th-narrow .md-q { font-size: 2rem; }
+  .th-narrow .stack { font-size: 1.8rem; letter-spacing: 3px; }
+  .th-narrow .memo { font-size: 1.25rem; padding: 8px 12px; }
+  .th-narrow .cards { gap: 4px; }
+  .th-narrow .card { font-size: .8rem; padding: 3px 4px; border-radius: 8px; }
+  .th-narrow .md-pic { gap: 14px 18px; }
+  .th-narrow .frac-steps .fs-label { font-size: 1rem; flex: none; }
+  .th-narrow .fs-row .fs-unit { font-size: .8rem; white-space: normal; line-height: 1.2; }
+  .th-narrow .frac-steps .th-slot-sm.w3 { width: 70px; }
+  .th-narrow .frac-steps .th-slot-sm.w4 { width: 86px; }
+  .th-narrow .frac-steps .th-slot-sm.w5 { width: 100px; }
+  .th-narrow .fs-one .th-slot-sm, .th-narrow .fs-qr .th-slot-sm { height: 52px; font-size: 1.6rem; }
+  .th-narrow .fs-one .th-slot-sm.w5 { width: 112px; }
+  .th-narrow .intro-ex { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<script src="../../shared/tamheom.js?v=23"></script>
+<script>
+(function () {
+  const T = Tamheom;
+  const { randInt, pick, h, josa } = T;
+  const MODE = ({ tens: 'tens', mul: 'mul', divtens: 'divtens', div1: 'div1', div2: 'div2' })[new URLSearchParams(location.search).get('t')] || 'tens';
+  const IS_MUL = MODE === 'tens' || MODE === 'mul';
+
+  /* ---------- 공통: 단계 풀이 흐름 (마지막 단계 = 최종 답) ---------- */
+  function runSteps(ctx, pad, steps, opts) {
+    const help = opts.help, stepsBox = opts.stepsBox, root = opts.root;
+    let mode = opts.direct ? 'direct' : 'steps', cur = 0;
+    const last = steps[steps.length - 1];
+    steps.forEach(st => { st.wrongs = 0; });
+    function focus() {
+      steps.forEach((st, i) => { st.box.classList.toggle('is-now', i === cur); st.box.classList.toggle('is-done', i < cur); });
+      pad.setSlots(steps[cur].slots);
+    }
+    if (mode === 'steps') focus();
+    else { stepsBox.classList.add('is-direct'); root.classList.add('is-direct-mode'); last.box.classList.add('is-now'); pad.setSlots(last.slots); }
+    return function check() {
+      if (mode === 'direct') {
+        if (last.slots.some(s => s.value === '')) { ctx.say('빈칸에 숫자를 써 보자', 'info'); return; }
+        if (last.ok()) {
+          last.slots.forEach(s => { s.mark('right'); s.lock(); });
+          steps.forEach(st => st.onOk && st.onOk());
+          ctx.correct(opts.praise); return;
+        }
+        last.slots.forEach(s => s.mark('wrong'));
+        ctx.wrong('괜찮아, 하나씩 같이 해 보자');
+        last.slots.forEach(s => s.clear());
+        mode = 'steps'; cur = 0;
+        stepsBox.classList.remove('is-direct'); root.classList.remove('is-direct-mode'); last.box.classList.remove('is-now');
+        focus();
+        return;
+      }
+      const st = steps[cur];
+      if (st.slots.some(s => s.value === '')) { ctx.say('빈칸에 숫자를 써 보자', 'info'); return; }
+      if (st.ok()) {
+        st.slots.forEach(s => { s.mark('right'); s.lock(); });
+        help.innerHTML = '';
+        if (st.onOk) st.onOk();
+        if (cur < steps.length - 1) { cur += 1; focus(); }
+        else { steps.forEach(x => { x.box.classList.remove('is-now'); x.box.classList.add('is-done'); }); ctx.correct(opts.praise); }
+        return;
+      }
+      const why = st.why ? st.why() : '';
+      st.slots.forEach(s => s.mark('wrong'));
+      st.wrongs += 1;
+      ctx.wrong(why || undefined);
+      if (st.wrongs >= 2) help.innerHTML = '도움: ' + st.help;
+      pad.setSlots(st.slots);
+    };
+  }
+  const digits = n => String(n).length;
+  const sm = max => {
+    max = Math.max(1, max || 1);
+    const s = T.slot({ small: true, max, label: '숫자 칸' });
+    if (max >= 2) s.el.classList.add('w' + Math.min(max, 5));
+    return s;
+  };
+  function cols(el) {
+    const c = h('div', 'th-cols'), left = h('div', 'th-visual'), right = h('div', 'th-answer-col');
+    c.appendChild(left); c.appendChild(right); el.appendChild(c);
+    return { left, right };
+  }
+  const row = (text, cls) => h('div', 'r' + (cls ? ' ' + cls : ''), text == null ? '' : String(text));
+
+  /* ---------- 그림: 세로 곱셈 ---------- */
+  function vertMul(a, b, partial) {
+    const box = h('div', 'stack vm');
+    box.style.minWidth = (Math.max(digits(a), digits(b), digits(a * b)) + 1.4) * 0.66 + 'em';
+    box.appendChild(row(a));
+    const r2 = row(b, 'ul'); r2.prepend(h('span', 'op', '×')); box.appendChild(r2);
+    const api = { el: box, rows: {} };
+    if (partial) {
+      const p1 = row(''), p2 = row('', 'ul');
+      p1.innerHTML = '<span class="tag">①</span><span class="soft">?</span>';
+      p2.innerHTML = '<span class="tag">②</span><span class="soft">?</span>';
+      box.appendChild(p1); box.appendChild(p2);
+      api.rows.p1 = p1; api.rows.p2 = p2;
+    }
+    const res = row('?', 'q'); box.appendChild(res); api.rows.res = res;
+    api.set = (k, v, tag) => { api.rows[k].innerHTML = (tag ? `<span class="tag">${tag}</span>` : '') + v; };
+    return api;
+  }
+  /* ---------- 그림: 세로 나눗셈 (풀이 줄이 하나씩 채워짐) ---------- */
+  function longDiv(n, d) {
+    const ld = h('div', 'stack ld');
+    const dEl = h('div', 'r ld-d', String(d));
+    const col = h('div', 'ld-col');
+    const q = row('?', 'q'), nEl = row(n, 'ld-n');
+    col.appendChild(q); col.appendChild(nEl);
+    ld.appendChild(dEl); ld.appendChild(col);
+    return { el: ld, setQ: t => { q.textContent = t; }, add: (t, ul) => col.appendChild(row(t, ul ? 'ul' : '')) };
+  }
+  function memo(d, ks, title) {
+    const m = h('div', 'memo');
+    m.appendChild(h('div', 'memo-h', title || '곱셈으로 어림하기'));
+    ks.forEach(k => m.appendChild(h('div', '', `${d} × ${k} = ${d * k}`)));
+    return m;
+  }
+  function cards(a, t) {
+    const wrap = h('div');
+    const g = h('div', 'cards');
+    for (let i = 0; i < 10; i++) g.appendChild(h('div', 'card', `${a} × ${t}`));
+    wrap.appendChild(g);
+    wrap.appendChild(h('div', 'cards-cap', `${a} × ${josa(t, '이', '가')} 10개`));
+    return wrap;
+  }
+
+  /* ---------- 문제 만들기 (숫자 범위는 교과서 4-1 4단원 참고) ---------- */
+  function makeTens(level) {           // 255 × 20, 231 × 30, 900 × 70, 290 × 30
+    for (let i = 0; i < 300; i++) {
+      const kind = level === 3 ? pick([1, 2]) : level;
+      let a, t;
+      if (kind === 1) { t = randInt(2, 4); a = randInt(101, Math.floor(999 / t)); if (a % 100 === 0) continue; }
+      else {
+        t = randInt(2, 9);
+        a = Math.random() < 0.25 ? randInt(1, 9) * 100 + (Math.random() < 0.5 ? randInt(1, 9) * 10 : 0) : randInt(101, 999);
+        if (a * t < 1000) continue;
+      }
+      return { a, b: t * 10 };
+    }
+    return { a: 255, b: 20 };
+  }
+  function makeMul(level) {            // 327 × 25, 142 × 13, 380 × 54, 708 × 28
+    for (let i = 0; i < 300; i++) {
+      const kind = level === 3 ? pick([1, 2, 2]) : level;
+      let a, b;
+      if (kind === 1) { a = randInt(101, 399); b = randInt(11, 19); }
+      else { a = randInt(101, 999); b = randInt(21, 98); if (b % 10 === 0) continue; }
+      return { a, b };
+    }
+    return { a: 327, b: 25 };
+  }
+  function makeDivTens(level) {        // 150 ÷ 30, 210 ÷ 60, 170 ÷ 40, 520 ÷ 60, 630 ÷ 80
+    for (let i = 0; i < 400; i++) {
+      const kind = level === 3 ? pick([1, 2, 2]) : level;
+      const d = randInt(2, 9) * 10, q = randInt(2, 9);
+      const r = kind === 1 ? 0 : randInt(1, d / 10 - 1) * 10;
+      const n = d * q + r;
+      if (n < 120 || n > 990) continue;
+      return { n, d };
+    }
+    return { n: 210, d: 60 };
+  }
+  function makeDiv1(level) {           // 72 ÷ 12, 84 ÷ 16, 89 ÷ 43 / 251 ÷ 34, 315 ÷ 45, 750 ÷ 85
+    for (let i = 0; i < 400; i++) {
+      const kind = level === 3 ? pick([1, 2, 2]) : level;
+      let d, q, n;
+      if (kind === 1) { d = randInt(11, 45); q = randInt(2, 8); n = d * q + randInt(0, d - 1); if (n > 99) continue; }
+      else { d = randInt(21, 98); q = randInt(2, 9); n = d * q + randInt(0, d - 1); if (n < 100 || n > 999 || d % 10 === 0) continue; }
+      if (Math.floor(n / d) !== q || q > 9) continue;
+      return { n, d };
+    }
+    return { n: 84, d: 16 };
+  }
+  function makeDiv2(level) {           // 375 ÷ 15, 742 ÷ 21, 440 ÷ 22, 650 ÷ 52, 778 ÷ 32
+    for (let i = 0; i < 400; i++) {
+      const kind = level === 3 ? pick([1, 2, 2]) : level;
+      const d = randInt(11, kind === 1 ? 35 : 52), q = randInt(11, Math.floor(999 / d));
+      const r = kind === 1 ? 0 : randInt(1, d - 1);
+      const n = d * q + r;
+      if (n < 100 || n > 999 || q < 11 || d % 10 === 0) continue;
+      if (q % 10 === 0 && Math.random() < 0.7) continue; // 몫이 20, 30 같은 건 가끔만
+      return { n, d };
+    }
+    return { n: 375, d: 15 };
+  }
+
+  /* ---------- 곱셈 문제 ---------- */
+  function mulQuestion(el, ctx, p) {
+    const { a, b } = p, P = a * b;
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question md-q', `${a} × ${b}`));
+    const pic = h('div', 'md-pic');
+    const tensOnly = b % 10 === 0;
+    const vm = vertMul(a, b, !tensOnly);
+    pic.appendChild(vm.el);
+    if (tensOnly) pic.appendChild(cards(a, b / 10));
+    left.appendChild(pic);
+
+    const fs = sm(digits(P));
+    const fin = h('div', 'fs-frac fs-one');
+    fin.appendChild(h('span', 'fs-unit', '답')); fin.appendChild(fs.el);
+
+    const steps = [], rows = [];
+    if (tensOnly) {
+      const t = b / 10, s1 = sm(digits(a * t));
+      steps.push({ slots: [s1], ok: () => s1.number === a * t,
+        why: () => s1.number === a * t * 10 ? `먼저 ${a} × ${t}만 해 보자` : '',
+        help: `${a} × ${t} = ${a * t}` });
+      rows.push({ label: `① ${a} × ${t} =`, slot: s1, step: steps[0] });
+      steps.push({ slots: [fs], box: fin, ok: () => fs.number === P, onOk: () => vm.set('res', P),
+        why: () => fs.number === a * t ? `${b}은 ${t}의 10배니까 ①에 0을 하나 붙여 보자` : '',
+        help: `${a} × ${josa(b, '은', '는')} ${a} × ${t}의 10배 → ${a * t}에 0을 붙여 ${P}` });
+      rows.push({ label: '② 그 10배는?', note: true });
+    } else {
+      const tb = Math.floor(b / 10) * 10, ob = b % 10;
+      const s1 = sm(digits(a * tb)), s2 = sm(digits(a * ob));
+      steps.push({ slots: [s1], ok: () => s1.number === a * tb, onOk: () => vm.set('p1', a * tb, '①'),
+        why: () => s1.number === a * (tb / 10) ? `${tb}을 곱하니까 끝에 0이 붙어야 해` : '',
+        help: `${a} × ${tb / 10} = ${a * tb / 10}, 그 10배는 ${a * tb}` });
+      rows.push({ label: `① ${a} × ${tb} =`, slot: s1, step: steps[0] });
+      steps.push({ slots: [s2], ok: () => s2.number === a * ob, onOk: () => vm.set('p2', a * ob, '②'),
+        why: () => '', help: `${a} × ${ob} = ${a * ob}` });
+      rows.push({ label: `② ${a} × ${ob} =`, slot: s2, step: steps[1] });
+      steps.push({ slots: [fs], box: fin, ok: () => fs.number === P, onOk: () => vm.set('res', P),
+        why: () => '①과 ②를 더해 보자', help: `${a * tb} + ${a * ob} = ${P}` });
+    }
+    buildSteps(right, ctx, steps, rows, fin, el, {
+      head: `${a} × ${josa(b, '은', '는')} 얼마일까요?`, praise: tensOnly ? '0을 잘 붙였어!' : '곱셈을 잘했어!' });
+  }
+
+  /* ---------- 나눗셈 문제 ---------- */
+  function divQuestion(el, ctx, p) {
+    const { n, d } = p, Q = Math.floor(n / d), R = n % d;
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question md-q', `${n} ÷ ${d}`));
+    const pic = h('div', 'md-pic');
+    const ld = longDiv(n, d);
+    pic.appendChild(ld.el);
+    left.appendChild(pic);
+
+    // 오른쪽 최종 답 칸: 몫 [ ] 나머지 [ ]
+    const qs = sm(digits(Q)), rs = sm(digits(d));
+    const fin = h('div', 'fs-frac fs-qr');
+    fin.appendChild(h('span', 'fs-unit qr-l1', '몫')); qs.el.classList.add('qr-s1'); fin.appendChild(qs.el);
+    fin.appendChild(h('span', 'fs-unit qr-l2', '나머지')); rs.el.classList.add('qr-s2'); fin.appendChild(rs.el);
+    const finOk = () => qs.number === Q && rs.number === R;
+    const finWhy = () => (qs.number === Q && rs.number !== R) ? (rs.number >= d ? `나머지는 ${d}보다 작아야 해` : (R === 0 ? '나누어떨어지면 나머지는 0이야' : '나머지를 다시 보자')) : '';
+    const steps = [], rows = [];
+    const finalStep = extra => ({ slots: [qs, rs], box: fin, ok: finOk,
+      onOk: () => { ld.setQ(Q); extra && extra(); }, why: finWhy,
+      help: `${d} × ${Q} = ${d * Q}, ${n} − ${d * Q} = ${R} → 몫 ${Q}, 나머지 ${R}` });
+
+    const tens = MODE === 'divtens' || (n % 10 === 0 && d % 10 === 0 && Q < 10);
+    if (Q < 10) {
+      // 몫이 한 자리
+      const start = Math.max(1, Q - randInt(0, 2));
+      if (!(tens && R === 0)) pic.appendChild(memo(d, [start, start + 1, start + 2].filter(k => k <= 9)));
+      if (tens && R === 0) {
+        // 150 ÷ 30 → 15 ÷ 3
+        const a = sm(1);
+        steps.push({ slots: [a], ok: () => a.number === Q,
+          why: () => '', help: `${d / 10} × ${Q} = ${n / 10}` });
+        rows.push({ label: `① ${n / 10} ÷ ${d / 10} =`, slot: a, step: steps[0] });
+        rows.push({ gap: true });
+        rows.push({ label: `② ${n} ÷ ${d}의 몫도 같아`, note: true });
+        steps.push(finalStep(() => { ld.add(d * Q, true); ld.add(0); }));
+        steps[steps.length - 1].why = () => qs.number !== Q ? `${n / 10} ÷ ${d / 10}의 몫과 같아` : finWhy();
+      } else {
+        const a = sm(1), b = sm(digits(d));
+        steps.push({ slots: [a], ok: () => a.number === Q, onOk: () => ld.add(d * Q, true),
+          why: () => a.number * d > n ? `${d} × ${a.number} = ${josa(a.number * d, '은', '는')} ${n}보다 커` : (n - a.number * d >= d ? `${d}씩 한 번 더 덜어 낼 수 있어` : ''),
+          help: `${d} × ${Q} = ${Q * d}, ${d} × ${Q + 1} = ${(Q + 1) * d} 그래서 ${josa(n, '을', '를')} 넘지 않는 건 ${Q}` });
+        rows.push({ label: `① ${d} × `, slot: a, unit: `(${josa(n, '을', '를')} 넘지 않게 가장 크게)`, step: steps[0] });
+        steps.push({ slots: [b], ok: () => b.number === R, onOk: () => ld.add(R),
+          why: () => b.number >= d ? `남는 수는 ${d}보다 작아야 해` : '', help: `${n} − ${Q * d} = ${R}` });
+        rows.push({ gap: true });
+        rows.push({ label: '② 남는 수는', slot: b, unit: `(${n} − ${d} × ①)`, step: steps[1] });
+        steps.push(finalStep());
+      }
+    } else {
+      // 몫이 두 자리: 십의 자리 먼저, 그다음 일의 자리
+      const T10 = Math.floor(Q / 10) * 10, M = n - d * T10, O = Q % 10;
+      const start = Math.max(1, T10 / 10 - randInt(0, 1));
+      pic.appendChild(memo(d, [start * 10, start * 10 + 10, start * 10 + 20].filter(k => k < 100)));
+      const a = sm(2), b = sm(digits(M)), c = sm(1);
+      steps.push({ slots: [a], ok: () => a.number === T10, onOk: () => { ld.setQ(T10 / 10 + '?'); ld.add(d * T10, true); },
+        why: () => a.number === T10 / 10 ? `몇십을 곱해. ${T10 / 10}이 아니라 ${T10}` :
+          (a.number % 10 !== 0 ? '몇십(10, 20, 30 …)으로 써 보자' : (a.number * d > n ? `${d} × ${a.number} = ${josa(a.number * d, '은', '는')} ${n}보다 커` : `${d} × ${a.number + 10}도 ${josa(n, '을', '를')} 넘지 않아`)),
+        help: `${d} × ${T10} = ${d * T10}, ${d} × ${T10 + 10} = ${d * (T10 + 10)}` });
+      rows.push({ label: `① ${d} × `, slot: a, unit: `(몇십, ${josa(n, '을', '를')} 넘지 않게)`, step: steps[0] });
+      steps.push({ slots: [b], ok: () => b.number === M, onOk: () => ld.add(M),
+        why: () => '', help: `${n} − ${d * T10} = ${M}` });
+      rows.push({ label: '② 남은 수는', slot: b, unit: `(${n} − ${d} × ①)`, step: steps[1] });
+      steps.push({ slots: [c], ok: () => c.number === O, onOk: () => { ld.add(d * O, true); },
+        why: () => c.number * d > M ? `${d} × ${c.number} = ${josa(c.number * d, '은', '는')} ${M}보다 커` : (M - c.number * d >= d ? `${d}씩 한 번 더 덜어 낼 수 있어` : ''),
+        help: `${d} × ${O} = ${d * O}, ${d} × ${O + 1} = ${d * (O + 1)} 그래서 ${josa(M, '을', '를')} 넘지 않는 건 ${O}` });
+      rows.push({ label: `③ ${d} × `, slot: c, unit: '(②를 넘지 않게 가장 크게)', step: steps[2] });
+      const fs = finalStep(() => ld.add(R));
+      fs.why = () => qs.number !== Q ? `몫은 ①과 ③을 더한 ${T10} + ${O}` : finWhy();
+      fs.help = `몫 ${T10} + ${O} = ${Q}, 나머지 ${M} − ${d * O} = ${R}`;
+      steps.push(fs);
+    }
+    buildSteps(right, ctx, steps, rows, fin, el, {
+      head: '몫과 나머지는?', praise: R ? '몫과 나머지를 잘 구했어!' : '나눗셈을 잘했어!' });
+  }
+
+  function buildSteps(right, ctx, steps, rows, fin, root, o) {
+    const stepsBox = h('div', 'frac-steps');
+    const qbox = h('div', 'fs-box');
+    const realRows = rows.filter(r => !r.gap);
+    if (realRows.length === 2 && !rows.some(r => r.gap)) rows.splice(1, 0, { gap: true });
+    rows.forEach(r => {
+      if (r.gap) { qbox.appendChild(h('div', 'fs-gap')); return; }
+      const rw = h('div', 'fs-row');
+      rw.appendChild(h('span', 'fs-label', r.label));
+      if (r.slot) rw.appendChild(r.slot.el);
+      if (r.unit) rw.appendChild(h('span', 'fs-unit', r.unit));
+      if (r.step) r.step.box = rw;
+      else if (r.note) { steps[steps.length - 1].box2 = rw; }
+      qbox.appendChild(rw);
+    });
+    stepsBox.appendChild(h('div', 'fs-head', o.head));
+    stepsBox.appendChild(qbox);
+    stepsBox.appendChild(fin);
+    const help = h('div', 'step-help fs-help');
+    stepsBox.appendChild(help);
+    right.appendChild(stepsBox);
+    // 설명 줄(입력 칸 없는 ②)은 최종 단계와 함께 밝아짐
+    const lastSt = steps[steps.length - 1];
+    if (lastSt.box2) {
+      const b2 = lastSt.box2, mainBox = lastSt.box;
+      lastSt.box = { classList: { toggle: (c, v) => { mainBox.classList.toggle(c, v); b2.classList.toggle(c, v); },
+        add: c => { mainBox.classList.add(c); b2.classList.add(c); }, remove: c => { mainBox.classList.remove(c); b2.classList.remove(c); } } };
+    }
+    const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+    right.appendChild(pad.el);
+    const check = runSteps(ctx, pad, steps, { help, stepsBox, root, direct: ctx.level === 3, praise: o.praise });
+  }
+
+  /* ---------- 설명 화면 ---------- */
+  function intro(el) {
+    const box = h('div', 'intro-ex');
+    const pic = h('div', 'md-pic');
+    const text = h('div');
+    const ex = (title, items) => `<p class="th-question" style="text-align:left;font-size:1.4rem">${title}</p><ol class="intro-steps">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+    if (MODE === 'tens') {
+      const v = vertMul(255, 20); v.set('res', 5100); pic.appendChild(v.el);
+      text.innerHTML = ex('255 × 20 = 5100', ['① 255 × 2 = <b>510</b>', '20은 2의 <b>10배</b>', '510에 0을 붙여 <b>5100</b>']);
+    } else if (MODE === 'mul') {
+      const v = vertMul(327, 25, true); v.set('p1', 6540, '①'); v.set('p2', 1635, '②'); v.set('res', 8175); pic.appendChild(v.el);
+      text.innerHTML = ex('327 × 25 = 8175', ['① 327 × 20 = <b>6540</b>', '② 327 × 5 = <b>1635</b>', '①과 ②를 더해요: <b>8175</b>']);
+    } else if (MODE === 'divtens') {
+      const l = longDiv(170, 40); l.setQ(4); l.add(160, true); l.add(10); pic.appendChild(l.el);
+      text.innerHTML = ex('170 ÷ 40 = 4 … 10', ['150 ÷ 30은 15 ÷ 3처럼 <b>0을 지우고</b> 생각해요 → 5', '① 40 × <b>4</b> = 160 (170을 넘지 않게 가장 크게)', '② 남는 수: 170 − 160 = <b>10</b>', '나머지는 나누는 수(40)보다 <b>작아요</b>']);
+    } else if (MODE === 'div1') {
+      const l = longDiv(84, 16); l.setQ(5); l.add(80, true); l.add(4); pic.appendChild(l.el);
+      pic.appendChild(memo(16, [4, 5, 6]));
+      text.innerHTML = ex('84 ÷ 16 = 5 … 4', ['84를 80, 16을 20으로 어림하면 몫은 <b>4쯤</b>', '① 16 × <b>5</b> = 80 (84를 넘지 않게 가장 크게)', '② 남는 수: 84 − 80 = <b>4</b>', '나머지는 16보다 <b>작아요</b>']);
+    } else {
+      const l = longDiv(375, 15); l.setQ(25); l.add(300, true); l.add(75); l.add(75, true); l.add(0); pic.appendChild(l.el);
+      text.innerHTML = ex('375 ÷ 15 = 25', ['① 15 × <b>20</b> = 300 (몇십을 먼저)', '② 남은 수: 375 − 300 = <b>75</b>', '③ 15 × <b>5</b> = 75', '몫: 20 + 5 = <b>25</b>, 나머지 <b>0</b>']);
+    }
+    box.appendChild(pic); box.appendChild(text);
+    el.appendChild(box);
+  }
+
+  const META = {
+    tens: { title: '곱하기 몇십', emoji: '🥛', sub: '(세 자리 수) × (몇십): 255 × 20 처럼', id: 'muldiv-tens',
+      levels: [
+        { name: '× 20, 30, 40', desc: '먼저 255 × 2, 그다음 10배. 차근차근.' },
+        { name: '× 몇십 모두', desc: '312 × 70, 900 × 60 처럼. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    mul: { title: '곱하기 몇십몇', emoji: '🪢', sub: '(세 자리 수) × (두 자리 수): 327 × 25 처럼', id: 'muldiv-mul',
+      levels: [
+        { name: '× 십몇', desc: '142 × 13 처럼. ① × 10, ② × 3 을 더해요.' },
+        { name: '× 몇십몇', desc: '327 × 25 처럼. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    divtens: { title: '몇십으로 나누기', emoji: '🚲', sub: '(몇백몇십) ÷ (몇십): 150 ÷ 30 처럼', id: 'muldiv-divtens',
+      levels: [
+        { name: '나누어떨어지는 나눗셈', desc: '150 ÷ 30 은 15 ÷ 3 처럼. 차근차근.' },
+        { name: '나머지가 있는 나눗셈', desc: '170 ÷ 40 = 4 … 10 처럼. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    div1: { title: '몫이 한 자리', emoji: '🍘', sub: '(두·세 자리 수) ÷ (두 자리 수): 84 ÷ 16, 251 ÷ 34 처럼', id: 'muldiv-div1',
+      levels: [
+        { name: '(두 자리 수) ÷ (두 자리 수)', desc: '84 ÷ 16 = 5 … 4 처럼. 차근차근.' },
+        { name: '(세 자리 수) ÷ (두 자리 수)', desc: '251 ÷ 34 = 7 … 13 처럼. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    div2: { title: '몫이 두 자리', emoji: '🍓', sub: '(세 자리 수) ÷ (두 자리 수): 375 ÷ 15, 742 ÷ 21 처럼', id: 'muldiv-div2',
+      levels: [
+        { name: '나누어떨어지는 나눗셈', desc: '375 ÷ 15 = 25 처럼. 차근차근.' },
+        { name: '나머지가 있는 나눗셈', desc: '742 ÷ 21 = 35 … 7 처럼. 차근차근.' },
+        { name: '바로 답 쓰기', desc: '답만 써요. 틀리면 풀이 칸이 나와요.' }
+      ] }
+  }[MODE];
+
+  document.title = META.title;
+  T.activity({
+    id: META.id,
+    title: META.title,
+    emoji: META.emoji,
+    accent: '#2f7d6d',
+    accentSoft: '#e6f5f1',
+    oneLineTop: true,
+    toast: true,
+    subtitle: META.sub,
+    levels: META.levels,
+    intro,
+    question(el, ctx) {
+      const make = { tens: makeTens, mul: makeMul, divtens: makeDivTens, div1: makeDiv1, div2: makeDiv2 }[MODE];
+      const p = ctx.review || make(ctx.level);
+      ctx.setData(p);
+      window.__md = p;
+      (IS_MUL ? mulQuestion : divQuestion)(el, ctx, p);
+    }
+  });
+  window.__mdTest = { makeTens, makeMul, makeDivTens, makeDiv1, makeDiv2 };
+})();
+</script>
+</body>
+</html>
