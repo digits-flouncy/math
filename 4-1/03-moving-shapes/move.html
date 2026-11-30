@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>평면도형의 이동</title>
+<link rel="stylesheet" href="../../shared/tamheom.css?v=23" />
+<style>
+  .mv-q { font-size: 1.85rem; white-space: nowrap; text-align: center; margin: 6px 0 12px; }
+  .mv-pic { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+  .mv-note { font-size: 1.15rem; color: var(--ink-soft); text-align: center; }
+  .mv-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .mv-svg text { font-family: inherit; font-weight: 800; }
+  .mv-order { font-size: 1.6rem; font-weight: 900; color: #1a6fa8; background: #e8f4ff; border: 3px solid #9cc7ea; border-radius: 16px; padding: 6px 20px; white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; }
+  .mv-order svg { width: 46px; height: 46px; }
+  .mv-flow { display: flex; align-items: center; gap: 10px; }
+  .mv-flow figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .mv-flow figcaption { font-size: 1.05rem; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+  .mv-flow .mv-op { display: flex; flex-direction: column; align-items: center; font-size: 1rem; font-weight: 900; color: #1a6fa8; text-align: center; line-height: 1.3; white-space: nowrap; }
+  .mv-flow .mv-op b { font-size: 1.6rem; }
+
+  /* 풀이 박스 */
+  .mv-steps { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .mv-steps .fs-head { margin-bottom: 0; }
+  .mv-box { border: 2px solid var(--line); border-radius: 16px; padding: 4px 6px; display: flex; flex-direction: column; gap: 4px; }
+  .mv-row, .mv-final { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 2px solid transparent; opacity: .45; flex-wrap: wrap; }
+  .mv-row.is-now, .mv-final.is-now { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+  .mv-row.is-done, .mv-final.is-done { opacity: 1; }
+  .mv-steps.is-direct .mv-box { display: none; }
+  .mv-lab { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+  .mv-line { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .mv-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .mv-u { font-size: 1.5rem; font-weight: 900; }
+  .mv-sm.th-slot-sm { width: 70px; height: 60px; font-size: 1.8rem; }
+
+  /* 고르기 버튼 */
+  .pick-btn { min-height: 60px; min-width: 76px; border-radius: 16px; border: 3px solid var(--line); background: #fff; font-size: 1.3rem; font-weight: 900; color: var(--ink); cursor: pointer; padding: 4px 12px; line-height: 1.3; }
+  .pick-btn.is-picked { border-color: var(--accent); background: var(--accent-soft); }
+  .pick-btn.is-right { border-color: #2e9d4f; background: #d9f2df; }
+  .pick-btn.is-wrong { border-color: #b8741f; background: #fdf0e3; }
+  .pick-btn:disabled { cursor: default; }
+  .pick-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .pick-row.dirs, .pick-row.sides { flex-wrap: nowrap; }
+  .pick-row.dirs .pick-btn { min-width: 0; padding: 4px 10px; font-size: 1.2rem; white-space: nowrap; }
+  .pick-row.sides .pick-btn { min-width: 120px; font-size: 1.15rem; white-space: nowrap; }
+  .pick-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 10px; justify-content: center; }
+  .pick-grid.three { grid-template-columns: repeat(3, auto); }
+  .pick-btn.shape { padding: 4px; position: relative; min-width: 0; }
+  .pick-btn.shape svg { display: block; width: 124px; height: 124px; }
+  .pick-btn.shape .tag { position: absolute; left: 6px; top: 4px; font-size: 1.05rem; color: #1a6fa8; }
+  .r-side { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .r-side > .th-check { width: 360px; height: 80px; font-size: 1.8rem; }
+  .mv-card { background: #fff8e1; border: 3px dashed #f0c35a; border-radius: 18px; padding: 10px 24px; font-size: 1.7rem; font-weight: 900; line-height: 1.6; text-align: center; }
+  .mv-card .c-line { white-space: nowrap; }
+  .mv-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 470px; }
+  .mv-tools .pick-btn { display: flex; align-items: center; justify-content: flex-start; gap: 10px; font-size: 1.2rem; min-height: 96px; text-align: left; }
+  .mv-tools .pick-btn svg { width: 46px; height: 46px; flex: none; }
+  .mv-tools .reset { grid-column: span 2; min-height: 54px; font-size: 1.1rem; color: var(--ink-soft); }
+  .mv-moves { font-size: 1.1rem; color: var(--ink-soft); min-height: 1.5em; text-align: center; }
+
+  .th-play .th-cols { grid-template-columns: minmax(0, 1.25fr) minmax(470px, 1fr); }
+  .th-answer-col .th-bottom-play { display: none; }
+  .mv-pad-off .th-key:not(.th-key-check) { opacity: .35; pointer-events: none; }
+  .intro-ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+  .intro-steps { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 1.15rem; }
+
+  /* 아이폰 세로 */
+  .th-narrow .mv-q { font-size: 1.3rem; white-space: normal; }
+  .th-narrow .mv-order { font-size: 1.1rem; padding: 4px 12px; white-space: normal; max-width: 100%; }
+  .th-narrow .mv-card { font-size: 1.25rem; padding: 8px 14px; }
+  .th-narrow .mv-lab { font-size: 1.05rem; white-space: normal; text-align: center; }
+  .th-narrow .pick-btn { min-height: 52px; font-size: 1.05rem; min-width: 0; }
+  .th-narrow .pick-row.dirs .pick-btn, .th-narrow .pick-row.sides .pick-btn { min-width: 0; padding: 4px 6px; font-size: .95rem; }
+  .th-narrow .pick-row.sides { flex-wrap: wrap; }
+  .th-narrow .pick-btn.shape svg { width: 96px; height: 96px; }
+  .th-narrow .pick-grid.three { grid-template-columns: repeat(3, auto); }
+  .th-narrow .r-side > .th-check { width: min(300px, 100%); height: 68px; font-size: 1.5rem; }
+  .th-narrow .mv-flow { gap: 4px; }
+  .th-narrow .mv-flow .mv-op { font-size: .8rem; }
+  .th-narrow .mv-flow .mv-op b { font-size: 1.2rem; }
+  .th-narrow .mv-tools .pick-btn { font-size: 1rem; min-height: 60px; }
+  .th-narrow .intro-ex { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<script src="../../shared/tamheom.js?v=23"></script>
+<script>
+(function () {
+  const T = Tamheom;
+  const { randInt, pick, h } = T;
+  const MODE = ({ point: 'point', slide: 'slide', flip: 'flip', turn: 'turn', combo: 'combo' })[new URLSearchParams(location.search).get('t')] || 'point';
+  const NS = 'http://www.w3.org/2000/svg';
+  const BLUE = '#1a6fa8', RED = '#e0603a', GRIDC = '#b9d8f0';
+  const FILL = '#ffd27a', EDGE = '#c98a12', FILL2 = '#bfe3b0', EDGE2 = '#3a8d3a';
+
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function svgEl(W, H) {
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('width', W); s.setAttribute('height', H); s.setAttribute('class', 'mv-svg');
+    return s;
+  }
+  const add = (svg, html) => { svg.insertAdjacentHTML('beforeend', html); };
+  // 모눈 (1칸 = 1 cm)
+  function gridHTML(x0, y0, cols, rows, c) {
+    let d = '';
+    for (let i = 0; i <= cols; i++) d += `M${x0 + i * c} ${y0}V${y0 + rows * c}`;
+    for (let j = 0; j <= rows; j++) d += `M${x0} ${y0 + j * c}H${x0 + cols * c}`;
+    return `<rect x="${x0}" y="${y0}" width="${cols * c}" height="${rows * c}" fill="#fbfdff"/><path d="${d}" stroke="${GRIDC}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  }
+
+  /* ---------- 도형과 움직이기 ----------
+   * 도형 = 모눈 꼭짓점 좌표 [[x, y], ...] (x 오른쪽, y 아래쪽). */
+  const bb = P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; };
+  const norm = P => { const b = bb(P); return P.map(([x, y]) => [x - b.x, y - b.y]); };
+  const OPS = {
+    id: P => P,
+    fh: P => { const b = bb(P); return P.map(([x, y]) => [b.w - x, y]); },          // 왼쪽·오른쪽으로 뒤집기
+    fv: P => { const b = bb(P); return P.map(([x, y]) => [x, b.h - y]); },          // 위쪽·아래쪽으로 뒤집기
+    cw: P => { const b = bb(P); return P.map(([x, y]) => [b.h - y, x]); },          // 시계 방향 90°
+    ccw: P => { const b = bb(P); return P.map(([x, y]) => [y, b.w - x]); },         // 시계 반대 방향 90°
+    r180: P => { const b = bb(P); return P.map(([x, y]) => [b.w - x, b.h - y]); }
+  };
+  const apply = (P, seq) => seq.reduce((Q, o) => norm(OPS[o](Q)), norm(P));
+  const keyOf = P => norm(P).map(p => p.join(',')).sort().join(';');
+  const GROUP = [['id'], ['cw'], ['r180'], ['ccw'], ['fh'], ['fv'], ['fh', 'cw'], ['fh', 'ccw']];
+  // 여덟 가지로 움직였을 때 모두 모양이 달라지는 도형만 씀 (헷갈리지 않게)
+  const SHAPES = [
+    [[0, 0], [0, 3], [2, 3]],
+    [[0, 0], [1, 0], [1, 2], [2, 2], [2, 3], [0, 3]],
+    [[0, 0], [1, 0], [3, 2], [0, 2]],
+    [[0, 0], [3, 0], [3, 1], [1, 1], [1, 2], [0, 2]],
+    [[0, 0], [2, 0], [3, 1], [1, 1], [1, 3], [0, 3]],
+    [[0, 1], [2, 0], [3, 2], [1, 3]],
+    [[0, 0], [2, 0], [2, 1], [3, 1], [3, 3], [0, 3]],
+    [[0, 0], [3, 0], [1, 2], [0, 2]],
+    [[1, 0], [3, 0], [3, 3], [0, 3], [0, 1]],
+    [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [3, 2], [3, 3], [0, 3]]
+  ].filter(P => new Set(GROUP.map(g => keyOf(apply(P, g)))).size === 8);
+
+  // 도형을 모눈 위에 그리기 (cells×cells 모눈 가운데)
+  function polyPts(P, x0, y0, c) { return P.map(([x, y]) => `${x0 + x * c},${y0 + y * c}`).join(' '); }
+  function shapeBox(P, opts) {
+    opts = opts || {};
+    const n = opts.cells || 5, c = opts.cell || 24, pad = opts.pad == null ? 4 : opts.pad;
+    const W = n * c + pad * 2;
+    const s = svgEl(W, W);
+    add(s, gridHTML(pad, pad, n, n, c));
+    if (P) {
+      const Q = norm(P), b = bb(Q);
+      const ox = pad + Math.floor((n - b.w) / 2) * c, oy = pad + Math.floor((n - b.h) / 2) * c;
+      add(s, `<polygon points="${polyPts(Q, ox, oy, c)}" fill="${opts.fill || FILL}" stroke="${opts.edge || EDGE}" stroke-width="3" stroke-linejoin="round"/>`);
+    } else {
+      add(s, `<text x="${W / 2}" y="${W / 2 + 14}" font-size="40" text-anchor="middle" fill="${RED}">?</text>`);
+    }
+    if (opts.topMark) add(s, `<line x1="${pad}" y1="${pad}" x2="${pad + n * c}" y2="${pad}" stroke="${RED}" stroke-width="7" stroke-linecap="round"/>`);
+    if (opts.mirror) {
+      const m = opts.mirror, L = n * c;
+      const line = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${BLUE}" stroke-width="3" stroke-dasharray="8 6"/>`;
+      if (m === '왼쪽') add(s, line(pad - 2, pad - 10, pad - 2, pad + L + 10));
+      if (m === '오른쪽') add(s, line(pad + L + 2, pad - 10, pad + L + 2, pad + L + 10));
+      if (m === '위쪽') add(s, line(pad - 10, pad - 2, pad + L + 10, pad - 2));
+      if (m === '아래쪽') add(s, line(pad - 10, pad + L + 2, pad + L + 10, pad + L + 2));
+    }
+    return s;
+  }
+
+  // 돌리기 표시: 위에서 시작해 deg만큼 도는 화살표
+  function turnIcon(dir, deg, size) {
+    size = size || 46;
+    const s = svgEl(46, 46); s.setAttribute('width', size); s.setAttribute('height', size);
+    const C = 23, R = 15, sweep = Math.min(deg, 330) * Math.PI / 180, sg = dir === 'cw' ? 1 : -1;
+    const ex = C + sg * R * Math.sin(sweep), ey = C - R * Math.cos(sweep);
+    const large = Math.min(deg, 330) > 180 ? 1 : 0;
+    add(s, `<circle cx="${C}" cy="${C}" r="3" fill="${BLUE}"/>`);
+    add(s, `<path d="M${C} ${C - R} A ${R} ${R} 0 ${large} ${dir === 'cw' ? 1 : 0} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${RED}" stroke-width="3.5"/>`);
+    // 화살촉: 끝점에서 진행 방향
+    const tx = sg * Math.cos(sweep), ty = Math.sin(sweep);       // 접선 방향
+    const nx = -Math.sin(sweep) * sg, ny = Math.cos(sweep);       // 중심 쪽
+    const p1 = [ex + tx * 7, ey + ty * 7], p2 = [ex - tx * 2 + nx * 6, ey - ty * 2 + ny * 6], p3 = [ex - tx * 2 - nx * 6, ey - ty * 2 - ny * 6];
+    add(s, `<polygon points="${p1.map(v => v.toFixed(1)).join(',')} ${p2.map(v => v.toFixed(1)).join(',')} ${p3.map(v => v.toFixed(1)).join(',')}" fill="${RED}"/>`);
+    if (deg === 360) add(s, `<path d="M${C} ${C - R - 5}V${C - R + 5}" stroke="${RED}" stroke-width="3"/>`);
+    return s;
+  }
+  function flipIcon(axis) {
+    const s = svgEl(46, 46);
+    if (axis === 'h') add(s, `<line x1="23" y1="4" x2="23" y2="42" stroke="${BLUE}" stroke-width="3" stroke-dasharray="5 4"/><path d="M6 23h10M30 23h10" stroke="${RED}" stroke-width="3.5"/><path d="M4 23l7-6v12zM42 23l-7-6v12z" fill="${RED}"/>`);
+    else add(s, `<line x1="4" y1="23" x2="42" y2="23" stroke="${BLUE}" stroke-width="3" stroke-dasharray="5 4"/><path d="M23 6v10M23 30v10" stroke="${RED}" stroke-width="3.5"/><path d="M23 4l-6 7h12zM23 42l-6-7h12z" fill="${RED}"/>`);
+    return s;
+  }
+  const TURN_NAME = { cw: '시계 방향', ccw: '시계 반대 방향' };
+  const turnOp = (dir, deg) => {
+    const k = ((dir === 'cw' ? 1 : -1) * deg / 90 % 4 + 4) % 4;
+    return [['id'], ['cw'], ['r180'], ['ccw']][k];
+  };
+  const SIDES = ['위쪽', '오른쪽', '아래쪽', '왼쪽'];
+  const topGoes = (dir, deg) => SIDES[((dir === 'cw' ? 1 : -1) * deg / 90 % 4 + 4) % 4];
+  const flipOp = d => (d === '왼쪽' || d === '오른쪽') ? 'fh' : 'fv';
+  const opText = o => o.t === 'flip' ? `${o.d}으로 뒤집기` : `${TURN_NAME[o.dir]}으로 ${o.deg}° 돌리기`;
+  const opSeq = o => o.t === 'flip' ? [flipOp(o.d)] : turnOp(o.dir, o.deg);
+  const josaRo = w => /쪽$/.test(w) ? w + '으로' : w + '로';
+
+  /* ---------- 화면 틀 ---------- */
+  function cols(el) {
+    const c = h('div', 'th-cols'), left = h('div', 'th-visual'), right = h('div', 'th-answer-col');
+    c.appendChild(left); c.appendChild(right); el.appendChild(c);
+    return { left, right };
+  }
+  function stepsUI(right, head) {
+    const box = h('div', 'mv-steps');
+    if (head) box.appendChild(h('div', 'fs-head', head));
+    const qbox = h('div', 'mv-box');
+    box.appendChild(qbox);
+    right.appendChild(box);
+    const mk = (cls, parts, parent) => { const r = h('div', cls); parts.forEach(p => r.appendChild(typeof p === 'string' ? h('span', 'mv-lab', p) : p)); parent.appendChild(r); return r; };
+    return {
+      el: box,
+      row(parts) { return mk('mv-row', parts, qbox); },
+      final(parts) { return mk('mv-final', parts, box); },
+      noBox() { qbox.remove(); }
+    };
+  }
+  const line = parts => { const d = h('div', 'mv-line'); parts.forEach(p => d.appendChild(typeof p === 'string' ? h('span', 'mv-lab', p) : p)); return d; };
+  const colOf = parts => { const d = h('div', 'mv-col'); parts.forEach(p => d.appendChild(p)); return d; };
+  const sm = max => { const s = T.slot({ small: true, max: max || 2, label: '숫자 칸' }); s.el.classList.add('mv-sm'); return s; };
+
+  // 고르기 버튼 묶음: 자기 줄(row)이 지금 차례일 때만 눌림
+  function pickGroup(items, cls) {
+    const el = h('div', cls || 'pick-row');
+    let chosen = null, row = null;
+    const btns = items.map(it => {
+      const b = h('button', 'pick-btn' + (it.cls ? ' ' + it.cls : ''));
+      b.type = 'button';
+      if (typeof it.html === 'string') b.innerHTML = it.html; else b.appendChild(it.html);
+      if (it.tag) b.appendChild(h('span', 'tag', it.tag));
+      b.addEventListener('click', () => {
+        if (b.disabled || (row && !row.classList.contains('is-now'))) return;
+        chosen = it.key;
+        btns.forEach(x => { x.classList.toggle('is-picked', x === b); x.classList.remove('is-wrong'); });
+      });
+      el.appendChild(b);
+      return b;
+    });
+    const find = k => btns[items.findIndex(it => it.key === k)];
+    return {
+      el, btns,
+      setRow(r) { row = r; },
+      get: () => chosen,
+      clear() { chosen = null; btns.forEach(x => x.classList.remove('is-picked', 'is-wrong')); },
+      wrong() { const b = find(chosen); if (b) { b.classList.remove('is-picked'); b.classList.add('is-wrong'); } chosen = null; },
+      right(k) { const b = find(k); if (b) { b.classList.remove('is-picked'); b.classList.add('is-right'); } btns.forEach(x => { x.disabled = true; }); }
+    };
+  }
+  const ARROW = { 왼쪽: '◀', 오른쪽: '▶', 위쪽: '▲', 아래쪽: '▼' };
+  const dirGroup = list => pickGroup(list.map(d => ({ key: d, html: `${ARROW[d]} ${d}` })), 'pick-row dirs');
+
+  /* 단계 풀이 흐름 (마지막 단계 = 최종 답). 3단계는 바로 답, 틀리면 단계로 */
+  function runSteps(ctx, pad, steps, opts) {
+    const help = opts.help, ui = opts.ui;
+    let mode = opts.direct ? 'direct' : 'steps', cur = 0;
+    const last = steps[steps.length - 1];
+    steps.forEach(st => { st.wrongs = 0; });
+    const isEmpty = st => st.empty ? st.empty() : st.slots.some(s => s.value === '');
+    const markWrong = st => { if (st.onWrong) st.onWrong(); else st.slots.forEach(s => s.mark('wrong')); };
+    const setPad = st => { pad.setSlots(st.slots); pad.el.classList.toggle('mv-pad-off', !st.slots.length); };
+    function focus() {
+      steps.forEach((st, i) => { st.box.classList.toggle('is-now', i === cur); st.box.classList.toggle('is-done', i < cur); });
+      setPad(steps[cur]);
+    }
+    if (mode === 'steps') focus();
+    else { ui.el.classList.add('is-direct'); last.box.classList.add('is-now'); setPad(last); }
+    return function check() {
+      const st = mode === 'direct' ? last : steps[cur];
+      if (isEmpty(st)) { ctx.say(st.emptyMsg || '빈칸에 숫자를 써 보자', 'info'); return; }
+      if (st.ok()) {
+        st.slots.forEach(s => { s.mark('right'); s.lock(); });
+        if (st.onRight) st.onRight();
+        help.innerHTML = '';
+        if (mode === 'steps' && cur < steps.length - 1) { cur += 1; focus(); }
+        else { steps.forEach(x => { x.box.classList.remove('is-now'); x.box.classList.add('is-done'); }); ctx.correct(opts.praise); }
+        return;
+      }
+      const why = st.why ? st.why() : '';
+      markWrong(st);
+      if (mode === 'direct' && steps.length > 1) {
+        ctx.wrong((why ? why + '. ' : '괜찮아, ') + '하나씩 같이 해 보자');
+        last.slots.forEach(s => s.clear());
+        if (last.reset) last.reset();
+        mode = 'steps'; cur = 0;
+        ui.el.classList.remove('is-direct'); last.box.classList.remove('is-now');
+        if (opts.onSteps) opts.onSteps();
+        focus();
+        return;
+      }
+      st.wrongs += 1;
+      ctx.wrong(why || undefined);
+      if (st.wrongs >= 2) help.innerHTML = '도움: ' + st.help;
+      setPad(st);
+    };
+  }
+  function helpEl(parent) { const e = h('div', 'step-help fs-help'); parent.appendChild(e); return e; }
+  // 숫자를 쓰지 않는 활동: 확인 버튼만
+  function checkOnly(right, onCheck) {
+    const b = h('button', 'th-btn th-btn-primary th-check th-key-check', '확인'); b.type = 'button';
+    b.addEventListener('click', onCheck);
+    right.appendChild(b);
+    return { el: h('div'), setSlots() {}, btn: b };
+  }
+  // 방향+칸 수를 한 줄로: [방향 버튼] 쪽으로 [ ] cm
+  function moveStep(box, g, slot, want, n, what) {
+    g.setRow(box);
+    return {
+      box, slots: [slot],
+      empty: () => !g.get() || slot.value === '',
+      emptyMsg: '방향을 고르고 몇 cm인지 써 보자',
+      ok: () => g.get() === want && slot.number === n,
+      why: () => g.get() && g.get() !== want ? `${what} 어느 쪽에 있는지 다시 보자` : '한 칸이 1 cm야. 칸 수를 다시 세어 보자',
+      onWrong: () => { if (g.get() !== want) g.wrong(); else g.btns.forEach(x => x.classList.remove('is-wrong')); if (slot.number !== n) slot.mark('wrong'); },
+      onRight: () => g.right(want),
+      reset: () => g.clear()
+    };
+  }
+
+  /* ================= 1) 점의 이동 ================= */
+  const PG = { cols: 12, rows: 8, c: 56, x0: 30, y0: 26 };
+  function makePoint(level) {
+    for (let t = 0; t < 200; t++) {
+      const ax = randInt(1, PG.cols - 1), ay = randInt(1, PG.rows - 1);
+      let dx = 0, dy = 0;
+      if (level === 1) { if (Math.random() < 0.6) dx = pick([-1, 1]) * randInt(2, 7); else dy = pick([-1, 1]) * randInt(2, 5); }
+      else { dx = pick([-1, 1]) * randInt(1, 7); dy = pick([-1, 1]) * randInt(1, 5); }
+      const bx = ax + dx, by = ay + dy;
+      if (bx < 1 || bx > PG.cols - 1 || by < 1 || by > PG.rows - 1) continue;
+      return { a: [ax, ay], b: [bx, by], dx, dy, vFirst: level === 3 && Math.random() < 0.4 };
+    }
+  }
+  const hDir = dx => dx < 0 ? '왼쪽' : '오른쪽', vDir = dy => dy < 0 ? '위쪽' : '아래쪽';
+  function pointSVG(p, showB) {
+    const { cols: C, rows: R, c, x0, y0 } = PG;
+    const W = x0 * 2 + C * c, H = y0 * 2 + R * c;
+    const s = svgEl(W, H);
+    add(s, gridHTML(x0, y0, C, R, c));
+    add(s, `<text x="${x0}" y="${y0 - 6}" font-size="14" fill="${BLUE}">1 cm</text>`);
+    const P = ([x, y]) => [x0 + x * c, y0 + y * c];
+    s.pathLayer = document.createElementNS(NS, 'g'); s.appendChild(s.pathLayer);
+    const [ax, ay] = P(p.a);
+    add(s, `<circle cx="${ax}" cy="${ay}" r="20" fill="#dff3d4" stroke="${EDGE2}" stroke-width="2"/><text x="${ax}" y="${ay + 10}" font-size="27" text-anchor="middle">🐸</text>`);
+    add(s, `<text x="${ax - 22}" y="${ay - 18}" font-size="20" text-anchor="end" fill="${EDGE2}">ㄱ</text>`);
+    if (showB) {
+      const [bx, by] = P(p.b);
+      add(s, `<circle cx="${bx}" cy="${by}" r="9" fill="${RED}"/><text x="${bx + 12}" y="${by - 10}" font-size="20" fill="${RED}">ㄴ</text>`);
+    }
+    // 길 보여 주기 (도움)
+    s.showPath = (vFirst, both) => {
+      const mid = vFirst ? [p.a[0], p.b[1]] : [p.b[0], p.a[1]];
+      const [mx, my] = P(mid), [bx, by] = P(p.b);
+      let d = `M${ax} ${ay}L${mx} ${my}`;
+      if (both) d += `L${bx} ${by}`;
+      s.pathLayer.innerHTML = `<path d="${d}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round"/>`;
+    };
+    return s;
+  }
+  function pointQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const pic = h('div', 'mv-pic');
+    if (ctx.level < 3) {
+      left.appendChild(h('div', 'th-question mv-q', '개구리를 점 ㄴ으로 옮기려면 어떻게 움직일까요?'));
+      const svg = pointSVG(p, true);
+      pic.appendChild(svg);
+      pic.appendChild(h('div', 'mv-note', '모눈 한 칸은 1 cm예요'));
+      left.appendChild(pic);
+      const ui = stepsUI(right, '개구리를 점 ㄴ으로 옮겨요');
+      const steps = [];
+      if (p.dx === 0 || p.dy === 0) {
+        const want = p.dx ? hDir(p.dx) : vDir(p.dy), n = Math.abs(p.dx || p.dy);
+        const g = dirGroup(['왼쪽', '오른쪽', '위쪽', '아래쪽']);
+        const r1 = ui.row([colOf([h('span', 'mv-lab', '① 어느 쪽으로?'), g.el])]);
+        g.setRow(r1);
+        const a = sm();
+        const fin = ui.final([line(['② ' + want + '으로', a.el, 'cm'])]);
+        steps.push({ box: r1, slots: [], empty: () => !g.get(), emptyMsg: '방향을 골라 보자', ok: () => g.get() === want,
+          why: () => '점 ㄴ이 개구리의 어느 쪽에 있는지 보자', onWrong: () => g.wrong(), onRight: () => g.right(want), reset: () => g.clear(),
+          help: `점 ㄴ은 개구리의 ${want}에 있어요` });
+        fin.querySelector('.mv-lab').textContent = '② 몇 cm?';
+        steps.push({ box: fin, slots: [a], ok: () => a.number === n, why: () => '한 칸이 1 cm야. 칸 수를 세어 보자',
+          onRight: () => svg.showPath(false, true),
+          help: `개구리에서 점 ㄴ까지 ${n}칸 → ${n} cm` });
+      } else {
+        const gH = dirGroup(['왼쪽', '오른쪽']), gV = dirGroup(['위쪽', '아래쪽']);
+        const aH = sm(), aV = sm();
+        const r1 = ui.row([colOf([h('span', 'mv-lab', '① 옆으로'), line([gH.el, aH.el, 'cm'])])]);
+        const fin = ui.final([colOf([h('span', 'mv-lab', '② 그다음 위아래로'), line([gV.el, aV.el, 'cm'])])]);
+        const nH = Math.abs(p.dx), nV = Math.abs(p.dy);
+        steps.push(Object.assign(moveStep(r1, gH, aH, hDir(p.dx), nH, '점 ㄴ이'), { help: `${hDir(p.dx)}으로 ${nH}칸 → ${nH} cm`, onRight: () => { gH.right(hDir(p.dx)); svg.showPath(false, false); } }));
+        steps.push(Object.assign(moveStep(fin, gV, aV, vDir(p.dy), nV, '점 ㄴ이'), { help: `${vDir(p.dy)}으로 ${nV}칸 → ${nV} cm`, onRight: () => { gV.right(vDir(p.dy)); svg.showPath(false, true); } }));
+      }
+      const help = helpEl(ui.el);
+      const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+      right.appendChild(pad.el);
+      const check = runSteps(ctx, pad, steps, { help, ui, praise: '점을 잘 옮겼어!' });
+      return;
+    }
+    // 3단계: 설명대로 옮긴 곳을 모눈에서 누르기
+    const first = p.vFirst ? `${vDir(p.dy)}으로 ${Math.abs(p.dy)} cm` : `${hDir(p.dx)}으로 ${Math.abs(p.dx)} cm`;
+    const second = p.vFirst ? `${hDir(p.dx)}으로 ${Math.abs(p.dx)} cm` : `${vDir(p.dy)}으로 ${Math.abs(p.dy)} cm`;
+    left.appendChild(h('div', 'th-question mv-q', '개구리가 옮겨 간 곳을 모눈에서 눌러 보세요'));
+    const svg = pointSVG(p, false);
+    pic.appendChild(svg);
+    pic.appendChild(h('div', 'mv-note', '선이 만나는 점을 눌러요. 다시 누르면 옮겨져요'));
+    left.appendChild(pic);
+    const side = h('div', 'r-side');
+    side.appendChild(h('div', 'fs-head', '개구리는 이렇게 움직여요'));
+    side.appendChild(h('div', 'mv-card', `<div class="c-line">${first} 간 다음</div><div class="c-line">${second}</div>`));
+    const help = h('div', 'step-help fs-help'); side.appendChild(help);
+    right.appendChild(side);
+    const mark = document.createElementNS(NS, 'g'); svg.appendChild(mark);
+    let at = null, done = false, wrongs = 0;
+    svg.style.cursor = 'pointer';
+    svg.addEventListener('click', e => {
+      if (done) return;
+      const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width;
+      const x = Math.round(((e.clientX - r.left) * k - PG.x0) / PG.c), y = Math.round(((e.clientY - r.top) * k - PG.y0) / PG.c);
+      if (x < 0 || x > PG.cols || y < 0 || y > PG.rows || (x === p.a[0] && y === p.a[1])) return;
+      at = [x, y];
+      const cx = PG.x0 + x * PG.c, cy = PG.y0 + y * PG.c;
+      mark.innerHTML = `<circle cx="${cx}" cy="${cy}" r="10" fill="${RED}"/><text x="${cx + 12}" y="${cy - 10}" font-size="20" fill="${RED}">ㄴ</text>`;
+    });
+    checkOnly(side, () => {
+      if (done) return;
+      if (!at) { ctx.say('개구리가 갈 곳을 눌러 보자', 'info'); return; }
+      if (at[0] === p.b[0] && at[1] === p.b[1]) { done = true; svg.showPath(p.vFirst, true); svg.style.cursor = 'default'; ctx.correct('점을 잘 옮겼어!'); return; }
+      wrongs += 1;
+      mark.innerHTML = ''; at = null;
+      svg.showPath(p.vFirst, false);
+      ctx.wrong('파란 길을 따라 먼저 ' + first + ' 가 보자');
+      help.innerHTML = '도움: 한 칸이 1 cm예요. ' + (wrongs >= 2 ? `파란 길 끝에서 ${second} 더 가요` : '먼저 가는 길을 파란 점선으로 보여 줬어요');
+    });
+  }
+
+  /* ================= 2) 도형 밀기 ================= */
+  const SG = { cols: 14, rows: 7, c: 48, x0: 26, y0: 26 };
+  function makeSlide(level) {
+    for (let t = 0; t < 300; t++) {
+      const si = randInt(0, SHAPES.length - 1), P = apply(SHAPES[si], pick(GROUP)), b = bb(P);
+      let dx = 0, dy = 0;
+      if (level < 3) { if (Math.random() < 0.65) dx = pick([-1, 1]) * randInt(4, 9); else dy = pick([-1, 1]) * randInt(2, 4); }
+      else { dx = pick([-1, 1]) * randInt(3, 8); dy = pick([-1, 1]) * randInt(1, 3); }
+      const ox = randInt(0, SG.cols - b.w), oy = randInt(0, SG.rows - b.h);
+      const nx = ox + dx, ny = oy + dy;
+      if (nx < 0 || nx + b.w > SG.cols || ny < 0 || ny + b.h > SG.rows) continue;
+      if (Math.abs(dx) <= b.w && Math.abs(dy) <= b.h && level === 1) continue;   // 1단계는 겹치지 않게
+      return { P, o: [ox, oy], dx, dy, drag: level >= 2 };
+    }
+  }
+  function slideSVG(p) {
+    const { cols: C, rows: R, c, x0, y0 } = SG;
+    const W = x0 * 2 + C * c, H = y0 * 2 + R * c;
+    const s = svgEl(W, H);
+    add(s, gridHTML(x0, y0, C, R, c));
+    add(s, `<text x="${x0}" y="${y0 - 6}" font-size="14" fill="${BLUE}">1 cm</text>`);
+    const at = (dx, dy) => polyPts(p.P.map(([x, y]) => [x + p.o[0] + dx, y + p.o[1] + dy]), x0, y0, c);
+    s.ghost = document.createElementNS(NS, 'g'); s.appendChild(s.ghost);
+    add(s, `<polygon points="${at(0, 0)}" fill="${FILL}" stroke="${EDGE}" stroke-width="3" stroke-linejoin="round"/>`);
+    s.at = at;
+    s.track = document.createElementNS(NS, 'g'); s.track.style.pointerEvents = 'none'; s.appendChild(s.track);
+    // 꼭짓점 하나를 따라가는 도움 화살표
+    s.showTrack = () => {
+      const v = p.P[0], a = [x0 + (v[0] + p.o[0]) * c, y0 + (v[1] + p.o[1]) * c], b = [a[0] + p.dx * c, a[1] + p.dy * c];
+      const mid = [b[0], a[1]];
+      s.track.innerHTML = (`<path d="M${a[0]} ${a[1]}L${mid[0]} ${mid[1]}L${b[0]} ${b[1]}" fill="none" stroke="${RED}" stroke-width="4" stroke-dasharray="9 6"/><circle cx="${a[0]}" cy="${a[1]}" r="7" fill="${RED}"/><circle cx="${b[0]}" cy="${b[1]}" r="7" fill="${RED}"/>`);
+    };
+    return s;
+  }
+  function slideQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const pic = h('div', 'mv-pic');
+    const svg = slideSVG(p);
+    if (!p.drag) {
+      left.appendChild(h('div', 'th-question mv-q', '노란 도형을 어느 쪽으로 몇 cm 밀었을까요?'));
+      add(svg.ghost, `<polygon points="${svg.at(p.dx, p.dy)}" fill="${FILL2}" fill-opacity=".8" stroke="${EDGE2}" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round"/>`);
+      pic.appendChild(svg);
+      pic.appendChild(h('div', 'mv-note', '노란 도형을 밀어서 초록 도형이 되었어요. 모양은 그대로예요'));
+      left.appendChild(pic);
+      const want = p.dx ? hDir(p.dx) : vDir(p.dy), n = Math.abs(p.dx || p.dy);
+      const ui = stepsUI(right, '어떻게 밀었을까요?');
+      const g = dirGroup(['왼쪽', '오른쪽', '위쪽', '아래쪽']);
+      const r1 = ui.row([colOf([h('span', 'mv-lab', '① 어느 쪽으로?'), g.el])]); g.setRow(r1);
+      const a = sm();
+      const fin = ui.final([line(['② 몇 cm?', a.el, 'cm'])]);
+      const help = helpEl(ui.el);
+      const pad = T.keypad({ slots: [], onCheck: () => check(), checkInPad: true });
+      right.appendChild(pad.el);
+      const steps = [
+        { box: r1, slots: [], empty: () => !g.get(), emptyMsg: '방향을 골라 보자', ok: () => g.get() === want, why: () => '초록 도형이 어느 쪽에 있는지 보자',
+          onWrong: () => g.wrong(), onRight: () => g.right(want), reset: () => g.clear(), help: `초록 도형은 노란 도형의 ${want}에 있어요` },
+        { box: fin, slots: [a], ok: () => a.number === n,
+          why: () => a.number === n + bb(p.P).w || a.number === Math.abs(p.dx || p.dy) - (p.dx ? bb(p.P).w : bb(p.P).h) ? '도형 사이가 아니라 <b>같은 꼭짓점</b>끼리 칸을 세어 보자' : '같은 꼭짓점끼리 칸을 세어 보자',
+          onWrong: () => { a.mark('wrong'); svg.showTrack(); },
+          help: `빨간 점끼리 ${n}칸 → ${n} cm` }
+      ];
+      const check = runSteps(ctx, pad, steps, { help, ui, praise: '밀기를 잘 알았어!' });
+      return;
+    }
+    // 2·3단계: 끌어서 밀기
+    const parts = [];
+    if (p.dx) parts.push(`${hDir(p.dx)}으로 ${Math.abs(p.dx)} cm`);
+    if (p.dy) parts.push(`${vDir(p.dy)}으로 ${Math.abs(p.dy)} cm`);
+    left.appendChild(h('div', 'th-question mv-q', '초록 도형을 끌어서 밀어 보세요'));
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = `<polygon points="${svg.at(0, 0)}" fill="${FILL2}" fill-opacity=".85" stroke="${EDGE2}" stroke-width="3" stroke-linejoin="round"/>`;
+    svg.appendChild(g);
+    svg.style.touchAction = 'none';
+    g.style.cursor = 'grab';
+    const b = bb(p.P);
+    let pos = [0, 0], drag = null, done = false;
+    const paint = () => g.setAttribute('transform', `translate(${pos[0] * SG.c} ${pos[1] * SG.c})`);
+    paint();
+    g.addEventListener('pointerdown', e => {
+      if (done) return;
+      e.preventDefault();
+      try { g.setPointerCapture(e.pointerId); } catch (er) { /* 없어도 동작 */ }
+      drag = { x: e.clientX, y: e.clientY, px: pos[0], py: pos[1] };
+      g.style.cursor = 'grabbing';
+    });
+    g.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const r = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / r.width;
+      let nx = drag.px + Math.round((e.clientX - drag.x) * k / SG.c), ny = drag.py + Math.round((e.clientY - drag.y) * k / SG.c);
+      nx = Math.max(-p.o[0], Math.min(SG.cols - b.w - p.o[0], nx));
+      ny = Math.max(-p.o[1], Math.min(SG.rows - b.h - p.o[1], ny));
+      if (nx !== pos[0] || ny !== pos[1]) { pos = [nx, ny]; paint(); }
+    });
+    const end = () => { drag = null; if (!done) g.style.cursor = 'grab'; };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+    pic.appendChild(svg);
+    pic.appendChild(h('div', 'mv-note', '초록 도형을 손가락으로 끌어요. 한 칸씩 움직여요'));
+    left.appendChild(pic);
+    const side = h('div', 'r-side');
+    side.appendChild(h('div', 'fs-head', '이렇게 밀어요'));
+    side.appendChild(h('div', 'mv-card', parts.map((t, i) => `<div class="c-line">${t}${i < parts.length - 1 ? ',' : ''}</div>`).join('')));
+    const help = h('div', 'step-help fs-help'); side.appendChild(help);
+    right.appendChild(side);
+    let wrongs = 0;
+    checkOnly(side, () => {
+      if (done) return;
+      if (pos[0] === 0 && pos[1] === 0) { ctx.say('초록 도형을 끌어서 밀어 보자', 'info'); return; }
+      if (pos[0] === p.dx && pos[1] === p.dy) { done = true; g.style.cursor = 'default'; ctx.correct('도형을 잘 밀었어!'); return; }
+      wrongs += 1;
+      const offH = pos[0] !== p.dx, offV = pos[1] !== p.dy;
+      ctx.wrong(offH && p.dx && Math.sign(pos[0]) !== Math.sign(p.dx) ? '방향을 다시 보자' : '꼭짓점 하나를 정해서 칸을 세어 보자');
+      if (wrongs === 1) svg.showTrack();
+      help.innerHTML = '도움: 빨간 점(꼭짓점)이 빨간 점선 끝으로 가게 밀어요' + (wrongs >= 2 ? (offH ? ` · 옆으로 ${Math.abs(p.dx)}칸` : '') + (offV ? ` · 위아래로 ${Math.abs(p.dy)}칸` : '') : '');
+    });
+  }
+
+  /* ================= 3) 뒤집기 · 4) 돌리기 ================= */
+  // 보기: 정답과 헷갈리는 보기들 (움직이는 방법 목록으로 저장)
+  function choicesFor(P, correct, pool, n) {
+    const seen = new Set([keyOf(apply(P, correct))]);
+    const out = [correct];
+    for (const g of pool) {
+      if (out.length >= n) break;
+      const k = keyOf(apply(P, g));
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(g);
+    }
+    return shuffle(out);
+  }
+  const TAGS = ['가', '나', '다', '라'];
+  function makeFlip(level) {
+    const si = randInt(0, SHAPES.length - 1), P = apply(SHAPES[si], pick(GROUP));
+    const d = pick(SIDES);
+    let twice = level >= 2 && Math.random() < 0.3 ? pick(SIDES) : null;   // 두 번 뒤집기
+    const seq = twice ? [flipOp(d), flipOp(twice)] : [flipOp(d)];
+    const other = flipOp(d) === 'fh' ? 'fv' : 'fh';
+    const pool = level === 1 ? [[other], ['id']] : shuffle([[other], ['id'], ['cw'], ['ccw'], ['r180'], ['fh'], ['fv']]);
+    return { P, d, twice, choices: choicesFor(P, seq, pool, level === 1 ? 3 : 4), ans: seq };
+  }
+  function makeTurn(level) {
+    const si = randInt(0, SHAPES.length - 1), P = apply(SHAPES[si], pick(GROUP));
+    let dir, deg;
+    if (level === 1) { dir = 'cw'; deg = pick([90, 180]); }
+    else if (level === 2) { dir = pick(['cw', 'ccw']); deg = pick([90, 180, 270]); }
+    else { dir = pick(['cw', 'ccw']); deg = pick([90, 180, 270, 360, 90, 270]); }
+    const seq = turnOp(dir, deg);
+    const pool = level === 1 ? [['cw'], ['r180'], ['ccw']] : shuffle([['cw'], ['ccw'], ['r180'], ['id'], ['fh'], ['fv']]);
+    return { P, dir, deg, choices: choicesFor(P, seq, pool, level === 1 ? 3 : 4), ans: seq };
+  }
+  function shapeChoices(p, ansKey) {
+    return pickGroup(p.choices.map((seq, i) => ({ key: keyOf(apply(p.P, seq)), html: shapeBox(apply(p.P, seq), { cells: 5, cell: 24 }), tag: TAGS[i], cls: 'shape' })),
+      'pick-grid' + (p.choices.length === 3 ? ' three' : ''));
+  }
+  function flipQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const name = p.twice ? `${josaRo(p.d)} 뒤집고, 다시 ${josaRo(p.twice)} 뒤집기` : `${josaRo(p.d)} 뒤집기`;
+    left.appendChild(h('div', 'th-question mv-q', p.twice ? '두 번 뒤집은 도형을 골라 보세요' : `도형을 ${josaRo(p.d)} 뒤집은 도형을 골라 보세요`));
+    const pic = h('div', 'mv-pic');
+    const order = h('div', 'mv-order'); order.appendChild(flipIcon(flipOp(p.d) === 'fh' ? 'h' : 'v')); order.appendChild(h('span', '', name));
+    pic.appendChild(order);
+    pic.appendChild(shapeBox(p.P, { cells: 5, cell: 62, pad: 14, mirror: p.d }));
+    pic.appendChild(h('div', 'mv-note', '파란 점선을 거울처럼 생각해 봐요'));
+    left.appendChild(pic);
+
+    const ansKey = keyOf(apply(p.P, p.ans));
+    const ui = stepsUI(right, '');
+    const steps = [];
+    const axisItems = [{ key: 'fh', html: '왼쪽 ↔ 오른쪽' }, { key: 'fv', html: '위 ↕ 아래' }];
+    const g1 = pickGroup(axisItems, 'pick-row sides');
+    const r1 = ui.row([colOf([h('span', 'mv-lab', p.twice ? `① 먼저 ${josaRo(p.d)} 뒤집으면 무엇이 바뀔까요?` : `① ${josaRo(p.d)} 뒤집으면 무엇이 바뀔까요?`), g1.el])]);
+    g1.setRow(r1);
+    const w1 = flipOp(p.d);
+    steps.push({ box: r1, slots: [], empty: () => !g1.get(), emptyMsg: '하나를 골라 보자', ok: () => g1.get() === w1,
+      why: () => '거울(파란 점선)이 어디에 있는지 보자', onWrong: () => g1.wrong(), onRight: () => g1.right(w1), reset: () => g1.clear(),
+      help: w1 === 'fh' ? '왼쪽이나 오른쪽으로 뒤집으면 왼쪽과 오른쪽이 바뀌어요. 위아래는 그대로예요' : '위쪽이나 아래쪽으로 뒤집으면 위와 아래가 바뀌어요. 왼쪽 오른쪽은 그대로예요' });
+    if (p.twice) {
+      // 두 번 뒤집은 결과: 처음 모양으로 / 위아래·왼오른 모두 바뀜
+      const w = flipOp(p.twice) === w1 ? 'same' : 'both';
+      const g2 = pickGroup([{ key: 'same', html: '처음 모양이 돼요' }, { key: 'both', html: '위아래도 왼오른도 바뀌어요' }], 'pick-row sides');
+      const r1b = ui.row([colOf([h('span', 'mv-lab', `② 다시 ${josaRo(p.twice)} 뒤집으면?`), g2.el])]);
+      g2.setRow(r1b);
+      steps.push({ box: r1b, slots: [], empty: () => !g2.get(), emptyMsg: '하나를 골라 보자', ok: () => g2.get() === w,
+        why: () => '', onWrong: () => g2.wrong(), onRight: () => g2.right(w), reset: () => g2.clear(),
+        help: w === 'same' ? '같은 쪽으로 두 번 뒤집으면 처음 모양이 돼요' : '왼오른으로 한 번, 위아래로 한 번 뒤집으면 둘 다 바뀌어요' });
+    }
+    const gC = shapeChoices(p);
+    const fin = ui.final([colOf([h('span', 'mv-lab', `${p.twice ? '③' : '②'} 뒤집은 도형은?`), gC.el])]);
+    gC.setRow(fin);
+    steps.push({ box: fin, slots: [], empty: () => !gC.get(), emptyMsg: '도형 하나를 골라 보자', ok: () => gC.get() === ansKey,
+      why: () => gC.get() === keyOf(p.P) ? '뒤집으면 모양이 바뀌어' : '', onWrong: () => gC.wrong(), onRight: () => gC.right(ansKey), reset: () => gC.clear(),
+      help: '도형의 뾰족한 곳이나 긴 변이 어디로 가는지 따라가 봐요' });
+    const help = helpEl(ui.el);
+    const chk = checkOnly(right, () => check());
+    const check = runSteps(ctx, chk, steps, { help, ui, direct: ctx.level === 3, praise: '뒤집기를 잘했어!' });
+  }
+  function turnQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    const name = `${TURN_NAME[p.dir]}으로 ${p.deg}°`;
+    left.appendChild(h('div', 'th-question mv-q', `도형을 ${name} 돌린 도형을 골라 보세요`));
+    const pic = h('div', 'mv-pic');
+    const order = h('div', 'mv-order'); order.appendChild(turnIcon(p.dir, p.deg)); order.appendChild(h('span', '', name + ' 돌리기'));
+    pic.appendChild(order);
+    pic.appendChild(shapeBox(p.P, { cells: 5, cell: 62, pad: 14, topMark: true }));
+    pic.appendChild(h('div', 'mv-note', `빨간 선이 <b>위쪽</b>이에요. ${p.deg === 360 ? '한 바퀴' : p.deg / 90 + '번 90°'} 돌려요`));
+    left.appendChild(pic);
+    const ansKey = keyOf(apply(p.P, p.ans));
+    const ui = stepsUI(right, '');
+    const want = topGoes(p.dir, p.deg);
+    const g1 = pickGroup(SIDES.map(s => ({ key: s, html: `${ARROW[s]} ${s}` })), 'pick-row dirs');
+    const r1 = ui.row([colOf([h('span', 'mv-lab', '① 위쪽(빨간 선)은 어디로 갈까요?'), g1.el])]);
+    g1.setRow(r1);
+    const gC = shapeChoices(p);
+    const fin = ui.final([colOf([h('span', 'mv-lab', '② 돌린 도형은?'), gC.el])]);
+    gC.setRow(fin);
+    const turnsHelp = p.dir === 'cw' ? '시계 방향으로 90°마다 위쪽 → 오른쪽 → 아래쪽 → 왼쪽 → 위쪽' : '시계 반대 방향으로 90°마다 위쪽 → 왼쪽 → 아래쪽 → 오른쪽 → 위쪽';
+    const steps = [
+      { box: r1, slots: [], empty: () => !g1.get(), emptyMsg: '하나를 골라 보자', ok: () => g1.get() === want,
+        why: () => '시계 바늘이 도는 방향을 생각해 보자', onWrong: () => g1.wrong(), onRight: () => g1.right(want), reset: () => g1.clear(), help: turnsHelp },
+      { box: fin, slots: [], empty: () => !gC.get(), emptyMsg: '도형 하나를 골라 보자', ok: () => gC.get() === ansKey,
+        why: () => '', onWrong: () => gC.wrong(), onRight: () => gC.right(ansKey), reset: () => gC.clear(),
+        help: `처음 도형의 위쪽에 있던 부분이 ${want}에 있는 도형을 찾아요` + (p.deg === 360 ? ' (360°는 한 바퀴라 처음과 같아요)' : '') }
+    ];
+    const help = helpEl(ui.el);
+    const chk = checkOnly(right, () => check());
+    const check = runSteps(ctx, chk, steps, { help, ui, direct: ctx.level === 3, praise: '돌리기를 잘했어!' });
+  }
+
+  /* ================= 5) 뒤집고 돌리기 ================= */
+  function makeCombo(level) {
+    const si = randInt(0, SHAPES.length - 1), P = apply(SHAPES[si], pick(GROUP));
+    if (level === 3) {
+      // 목표 모양을 버튼으로 만들기: 처음과 다른 모양
+      const target = pick(GROUP.slice(1));
+      return { P, puzzle: true, target };
+    }
+    const flip = { t: 'flip', d: pick(SIDES) };
+    const turn = level === 1 ? { t: 'turn', dir: 'cw', deg: pick([90, 180]) } : { t: 'turn', dir: pick(['cw', 'ccw']), deg: pick([90, 180, 270]) };
+    const ops = level === 1 || Math.random() < 0.5 ? [flip, turn] : [turn, flip];
+    const s1 = opSeq(ops[0]), s2 = s1.concat(opSeq(ops[1]));
+    const pool1 = shuffle(GROUP.filter(g => g[0] !== 'id'));
+    const pool2 = shuffle([opSeq(ops[1]), s1, ['id']].concat(GROUP));
+    return { P, ops, c1: choicesFor(P, s1, pool1, 3), c2: choicesFor(P, s2, pool2, 4), s1, s2 };
+  }
+  function comboQuestion(el, ctx, p) {
+    if (p.puzzle) return puzzleQuestion(el, ctx, p);
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question mv-q', '차례대로 움직인 도형을 골라 보세요'));
+    const pic = h('div', 'mv-pic');
+    const flow = h('div', 'mv-flow');
+    const fig = (svg, cap) => { const f = h('figure'); f.appendChild(svg); f.appendChild(h('figcaption', '', cap)); return f; };
+    const opBox = (o, n) => {
+      const d = h('div', 'mv-op');
+      d.appendChild(o.t === 'flip' ? flipIcon(flipOp(o.d) === 'fh' ? 'h' : 'v') : turnIcon(o.dir, o.deg, 40));
+      d.appendChild(h('div', '', `<b>${n}</b><br>${o.t === 'flip' ? `${josaRo(o.d)}<br>뒤집기` : `${TURN_NAME[o.dir]}<br>${o.deg}°`}`));
+      return d;
+    };
+    const f0 = fig(shapeBox(p.P, { cells: 5, cell: 30, pad: 6 }), '처음');
+    const f1 = fig(shapeBox(null, { cells: 5, cell: 30, pad: 6 }), '①');
+    const f2 = fig(shapeBox(null, { cells: 5, cell: 30, pad: 6 }), '②');
+    flow.appendChild(f0); flow.appendChild(opBox(p.ops[0], '①')); flow.appendChild(f1); flow.appendChild(opBox(p.ops[1], '②')); flow.appendChild(f2);
+    pic.appendChild(flow);
+    pic.appendChild(h('div', 'mv-note', '한 번에 하나씩 움직여요'));
+    left.appendChild(pic);
+    const k1 = keyOf(apply(p.P, p.s1)), k2 = keyOf(apply(p.P, p.s2));
+    const ui = stepsUI(right, '');
+    const g1 = pickGroup(p.c1.map((seq, i) => ({ key: keyOf(apply(p.P, seq)), html: shapeBox(apply(p.P, seq), { cells: 5, cell: 22 }), tag: TAGS[i], cls: 'shape' })), 'pick-grid three');
+    const r1 = ui.row([colOf([h('span', 'mv-lab', `① ${opText(p.ops[0])}`), g1.el])]); g1.setRow(r1);
+    const g2 = pickGroup(p.c2.map((seq, i) => ({ key: keyOf(apply(p.P, seq)), html: shapeBox(apply(p.P, seq), { cells: 5, cell: 22 }), tag: TAGS[i], cls: 'shape' })), 'pick-grid');
+    const fin = ui.final([colOf([h('span', 'mv-lab', `② 그다음 ${opText(p.ops[1])}`), g2.el])]); g2.setRow(fin);
+    const swapFig = (f, P) => { const s = shapeBox(P, { cells: 5, cell: 30, pad: 6 }); f.replaceChild(s, f.firstChild); };
+    const steps = [
+      { box: r1, slots: [], empty: () => !g1.get(), emptyMsg: '도형 하나를 골라 보자', ok: () => g1.get() === k1,
+        onWrong: () => g1.wrong(), onRight: () => { g1.right(k1); swapFig(f1, apply(p.P, p.s1)); }, reset: () => g1.clear(),
+        help: p.ops[0].t === 'flip' ? (flipOp(p.ops[0].d) === 'fh' ? '왼쪽과 오른쪽이 바뀐 도형을 찾아요' : '위와 아래가 바뀐 도형을 찾아요') : `위쪽에 있던 부분이 ${topGoes(p.ops[0].dir, p.ops[0].deg)}으로 간 도형을 찾아요` },
+      { box: fin, slots: [], empty: () => !g2.get(), emptyMsg: '도형 하나를 골라 보자', ok: () => g2.get() === k2,
+        why: () => '① 도형에서 한 번 더 움직여 보자', onWrong: () => g2.wrong(), onRight: () => { g2.right(k2); swapFig(f2, apply(p.P, p.s2)); }, reset: () => g2.clear(),
+        help: '처음 도형이 아니라 <b>① 도형</b>을 ' + (p.ops[1].t === 'flip' ? (flipOp(p.ops[1].d) === 'fh' ? '왼쪽 오른쪽으로 뒤집어요' : '위아래로 뒤집어요') : `돌려요: 위쪽에 있던 부분이 ${topGoes(p.ops[1].dir, p.ops[1].deg)}으로 가요`) }
+    ];
+    const help = helpEl(ui.el);
+    const chk = checkOnly(right, () => check());
+    const check = runSteps(ctx, chk, steps, { help, ui, praise: '뒤집고 돌리기를 잘했어!' });
+  }
+  // 3단계: 버튼으로 뒤집고 돌려서 목표 모양 만들기
+  function puzzleQuestion(el, ctx, p) {
+    const { left, right } = cols(el);
+    left.appendChild(h('div', 'th-question mv-q', '버튼을 눌러 노란 도형을 초록 도형과 같게 만들어 보세요'));
+    const pic = h('div', 'mv-pic');
+    const flow = h('div', 'mv-flow');
+    const goal = apply(p.P, p.target), goalKey = keyOf(goal);
+    let cur = norm(p.P), moves = [], done = false, wrongs = 0;
+    const mine = h('figure'); const theirs = h('figure');
+    const paintMine = () => { mine.innerHTML = ''; mine.appendChild(shapeBox(cur, { cells: 5, cell: 58, pad: 8 })); mine.appendChild(h('figcaption', '', '내 도형')); };
+    theirs.appendChild(shapeBox(goal, { cells: 5, cell: 58, pad: 8, fill: FILL2, edge: EDGE2 })); theirs.appendChild(h('figcaption', '', '만들 도형'));
+    paintMine();
+    flow.appendChild(mine); flow.appendChild(h('div', 'mv-op', '<b>→</b>')); flow.appendChild(theirs);
+    pic.appendChild(flow);
+    const movesEl = h('div', 'mv-moves', '');
+    pic.appendChild(movesEl);
+    left.appendChild(pic);
+    const side = h('div', 'r-side');
+    side.appendChild(h('div', 'fs-head', '어떻게 움직일까요?'));
+    const tools = h('div', 'mv-tools');
+    const TOOLS = [
+      { op: 'fh', icon: () => flipIcon('h'), text: '왼쪽·오른쪽으로<br>뒤집기', short: '왼오른 뒤집기' },
+      { op: 'fv', icon: () => flipIcon('v'), text: '위쪽·아래쪽으로<br>뒤집기', short: '위아래 뒤집기' },
+      { op: 'cw', icon: () => turnIcon('cw', 90, 38), text: '시계 방향으로<br>90° 돌리기', short: '시계 90°' },
+      { op: 'ccw', icon: () => turnIcon('ccw', 90, 38), text: '시계 반대 방향으로<br>90° 돌리기', short: '반대 90°' }
+    ];
+    TOOLS.forEach(t => {
+      const b = h('button', 'pick-btn'); b.type = 'button';
+      b.appendChild(t.icon()); b.appendChild(h('span', '', t.text));
+      b.addEventListener('click', () => {
+        if (done) return;
+        cur = norm(OPS[t.op](cur)); moves.push(t.short);
+        paintMine();
+        movesEl.textContent = '움직인 차례: ' + moves.join(' → ');
+      });
+      tools.appendChild(b);
+    });
+    const reset = h('button', 'pick-btn reset', '↺ 처음 도형으로'); reset.type = 'button';
+    reset.addEventListener('click', () => { if (done) return; cur = norm(p.P); moves = []; paintMine(); movesEl.textContent = ''; });
+    tools.appendChild(reset);
+    side.appendChild(tools);
+    const help = h('div', 'step-help fs-help'); side.appendChild(help);
+    right.appendChild(side);
+    checkOnly(side, () => {
+      if (done) return;
+      if (!moves.length) { ctx.say('버튼을 눌러 도형을 움직여 보자', 'info'); return; }
+      if (keyOf(cur) === goalKey) { done = true; ctx.correct('뒤집고 돌리기를 잘했어!'); return; }
+      wrongs += 1;
+      ctx.wrong('아직 모양이 달라. 처음 도형으로 돌아가서 다시 해 보자');
+      // 한 번에 되는 방법이나 두 번에 되는 방법 알려 주기
+      const one = TOOLS.find(t => keyOf(OPS[t.op](norm(p.P))) === goalKey);
+      let tip = '';
+      const tx = t => t.text.replace('<br>', ' ');
+      if (one) tip = `${tx(one)} 한 번이면 돼요`;
+      else {
+        for (const a of TOOLS) { for (const b of TOOLS) { if (!tip && keyOf(OPS[b.op](norm(OPS[a.op](norm(p.P))))) === goalKey) tip = `${tx(a)}, 그다음 ${tx(b)}`; } }
+      }
+      help.innerHTML = '도움: 뾰족한 곳이나 긴 변이 어디에 있는지 비교해 봐요' + (wrongs >= 2 && tip ? ` · 예: ${tip}` : '');
+    });
+  }
+
+  /* ---------- 설명 화면 ---------- */
+  function intro(el) {
+    const box = h('div', 'intro-ex');
+    const pic = h('div', 'mv-pic');
+    const text = h('div');
+    const ex = SHAPES[0];
+    if (MODE === 'point') {
+      const s = pointSVG({ a: [2, 5], b: [7, 2], dx: 5, dy: -3 }, true);
+      s.setAttribute('width', 420); s.setAttribute('height', 280);
+      s.showPath(false, true);
+      pic.appendChild(s);
+      text.innerHTML = `<ol class="intro-steps"><li>모눈 한 칸은 <b>1 cm</b>예요</li><li>점 ㄴ이 어느 쪽에 있는지 보고, 칸 수를 세어요</li>
+        <li>오른쪽으로 5 cm, 위쪽으로 3 cm 옮기면 점 ㄴ이에요</li></ol>`;
+    } else if (MODE === 'slide') {
+      const s = slideSVG({ P: apply(ex, ['id']), o: [1, 2], dx: 6, dy: 0 });
+      add(s.ghost, `<polygon points="${s.at(6, 0)}" fill="${FILL2}" fill-opacity=".8" stroke="${EDGE2}" stroke-width="3" stroke-dasharray="8 5"/>`);
+      s.showTrack();
+      s.setAttribute('width', 460); s.setAttribute('height', 240);
+      pic.appendChild(s);
+      text.innerHTML = `<ol class="intro-steps"><li>도형을 밀면 <b>모양은 그대로</b>, 위치만 바뀌어요</li><li>꼭짓점 하나를 정해서 몇 칸 갔는지 세어요</li>
+        <li>오른쪽으로 6 cm 밀었어요</li></ol>`;
+    } else if (MODE === 'flip') {
+      const r = h('div', 'mv-flow');
+      r.appendChild(shapeBox(ex, { cells: 5, cell: 30, pad: 8, mirror: '오른쪽' }));
+      r.appendChild(h('div', 'mv-op', '<b>→</b>오른쪽으로<br>뒤집기'));
+      r.appendChild(shapeBox(apply(ex, ['fh']), { cells: 5, cell: 30, pad: 8 }));
+      pic.appendChild(r);
+      text.innerHTML = `<ol class="intro-steps"><li>왼쪽이나 오른쪽으로 뒤집으면 <b>왼쪽과 오른쪽</b>이 바뀌어요</li>
+        <li>위쪽이나 아래쪽으로 뒤집으면 <b>위와 아래</b>가 바뀌어요</li><li>같은 쪽으로 두 번 뒤집으면 처음 모양이 돼요</li></ol>`;
+    } else if (MODE === 'turn') {
+      const r = h('div', 'mv-flow');
+      r.appendChild(shapeBox(ex, { cells: 5, cell: 30, pad: 8, topMark: true }));
+      const op = h('div', 'mv-op'); op.appendChild(turnIcon('cw', 90)); op.appendChild(h('div', '', '시계 방향<br>90°')); r.appendChild(op);
+      r.appendChild(shapeBox(apply(ex, ['cw']), { cells: 5, cell: 30, pad: 8 }));
+      pic.appendChild(r);
+      text.innerHTML = `<ol class="intro-steps"><li>시계 방향으로 90° 돌리면 위쪽이 <b>오른쪽</b>으로 가요</li>
+        <li>180°는 위쪽이 아래쪽으로, 360°는 한 바퀴라 처음과 같아요</li><li>시계 반대 방향 90° = 시계 방향 270°</li></ol>`;
+    } else {
+      const r = h('div', 'mv-flow');
+      r.appendChild(shapeBox(ex, { cells: 5, cell: 26, pad: 6 }));
+      r.appendChild(h('div', 'mv-op', '<b>①</b>오른쪽으로<br>뒤집기'));
+      r.appendChild(shapeBox(apply(ex, ['fh']), { cells: 5, cell: 26, pad: 6 }));
+      r.appendChild(h('div', 'mv-op', '<b>②</b>시계 방향<br>90°'));
+      r.appendChild(shapeBox(apply(ex, ['fh', 'cw']), { cells: 5, cell: 26, pad: 6 }));
+      pic.appendChild(r);
+      text.innerHTML = `<ol class="intro-steps"><li>한 번에 하나씩 차례대로 움직여요</li><li>① 먼저 뒤집은 도형을 그리고</li>
+        <li>② 그 도형을 돌려요 (처음 도형이 아니에요!)</li></ol>`;
+    }
+    box.appendChild(pic); box.appendChild(text);
+    el.appendChild(box);
+  }
+
+  const META = {
+    point: { title: '점의 이동', emoji: '🐸', sub: '개구리를 어느 쪽으로 몇 cm 옮길지 알아봐요', id: 'move-point',
+      levels: [
+        { name: '한 방향', desc: '오른쪽으로 5 cm 처럼 한 방향으로 옮겨요.' },
+        { name: '두 방향', desc: '옆으로 갔다가 위아래로 옮겨요.' },
+        { name: '옮긴 곳 찾기', desc: '설명을 읽고 개구리가 간 곳을 눌러요.' }
+      ] },
+    slide: { title: '도형 밀기', emoji: '👉', sub: '도형을 밀면 모양은 그대로, 위치만 바뀌어요', id: 'move-slide',
+      levels: [
+        { name: '몇 cm 밀었나요?', desc: '두 도형을 보고 방향과 길이를 찾아요.' },
+        { name: '직접 밀기', desc: '오른쪽으로 6 cm 처럼 도형을 끌어서 밀어요.' },
+        { name: '두 번 밀기', desc: '옆으로, 위아래로 두 번 밀어요.' }
+      ] },
+    flip: { title: '도형 뒤집기', emoji: '🪞', sub: '뒤집으면 어느 쪽이 바뀌는지 알아봐요', id: 'move-flip',
+      levels: [
+        { name: '한 번 뒤집기', desc: '보기 세 개 중에서 골라요.' },
+        { name: '두 번 뒤집기도', desc: '보기 네 개. 같은 쪽으로 두 번 뒤집기도 나와요.' },
+        { name: '바로 고르기', desc: '도형만 바로 골라요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    turn: { title: '도형 돌리기', emoji: '🔄', sub: '돌리면 위쪽이 어디로 가는지 알아봐요', id: 'move-turn',
+      levels: [
+        { name: '시계 방향', desc: '시계 방향으로 90°, 180°.' },
+        { name: '시계 반대 방향도', desc: '90°, 180°, 270°. 보기 네 개.' },
+        { name: '바로 고르기', desc: '360°도 나와요. 틀리면 풀이 칸이 나와요.' }
+      ] },
+    combo: { title: '뒤집고 돌리기', emoji: '🧩', sub: '두 번 움직인 도형을 차례대로 알아봐요', id: 'move-combo',
+      levels: [
+        { name: '뒤집고 돌리기', desc: '뒤집은 다음 시계 방향으로 돌려요.' },
+        { name: '돌리고 뒤집기도', desc: '순서가 바뀌기도 하고 270°도 나와요.' },
+        { name: '모양 만들기', desc: '버튼으로 뒤집고 돌려서 같은 모양을 만들어요.' }
+      ] }
+  }[MODE];
+
+  document.title = META.title;
+  T.activity({
+    id: META.id,
+    title: META.title,
+    emoji: META.emoji,
+    accent: '#1a6fa8',
+    accentSoft: '#e8f4ff',
+    oneLineTop: true,
+    toast: true,
+    subtitle: META.sub,
+    levels: META.levels,
+    intro,
+    question(el, ctx) {
+      const make = { point: makePoint, slide: makeSlide, flip: makeFlip, turn: makeTurn, combo: makeCombo }[MODE];
+      const p = ctx.review || make(ctx.level);
+      ctx.setData(p);
+      window.__mv = p;
+      ({ point: pointQuestion, slide: slideQuestion, flip: flipQuestion, turn: turnQuestion, combo: comboQuestion })[MODE](el, ctx, p);
+    }
+  });
+  window.__mvTest = { SHAPES, OPS, apply, keyOf, GROUP, makePoint, makeSlide, makeFlip, makeTurn, makeCombo, topGoes, turnOp };
+})();
+</script>
+</body>
+</html>
