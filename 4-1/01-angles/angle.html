@@ -326,7 +326,7 @@
     const { left, right } = cols(el);
     left.appendChild(h('div', 'th-question ag-q', '예각, 직각, 둔각 중 어느 것일까요?'));
     const pic = h('div', 'ag-pic');
-    const svg = angleSVG(p.deg, p.base, { w: 480, h: 380, len: 200, arcR: 40, noSquare: true });
+    const svg = angleSVG(p.deg, p.base, { w: 480, h: 380, len: 200, arcR: 40 });
     pic.appendChild(svg);
     left.appendChild(pic);
 
