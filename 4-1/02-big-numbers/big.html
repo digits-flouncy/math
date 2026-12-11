@@ -699,7 +699,7 @@
     if (level === 3 && r < 1 / 6) {
       b = a;                                   // 같은 수를 다르게 쓴 것 (= 고르기)
     } else if (level === 3 && r < 0.35) {
-      b = a[0] + genNum(L + pick([-1, 1]), randInt(5, 9)).slice(1);   // 자리 수가 다름
+      b = a[0] + genNum(L >= 16 ? L - 1 : L + pick([-1, 1]), randInt(5, 9)).slice(1);   // 자리 수가 다름 (조 단위 16자리까지)
     } else {
       // 앞 i자리는 같고 i번째 자리에서 처음 달라짐
       const sig = a.replace(/0+$/, '').length;
